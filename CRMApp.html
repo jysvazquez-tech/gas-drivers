@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRM · Agua San Cristóbal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root{
+      --bg:#eef5fb;--bg2:#ffffff;--bg3:#e2edf8;--bg4:#d6e5f4;
+      --sidebar:#081928;--sidebar-hi:#0d2540;
+      --border:#c2d8ee;--border2:#96bedd;
+      --text:#091e35;--text2:#2b547a;--text3:#6a94b6;
+      --accent:#006fb3;--accent2:#008fc4;--cyan:#00b8d9;
+      --cyan-bg:rgba(0,184,217,0.1);--accent-bg:#eaf4fc;
+      --green:#046f47;--green-bg:#edfaf4;--green-bd:#86efac;
+      --yellow:#8a5200;--yellow-bg:#fef9ec;--yellow-bd:#fcd34d;
+      --orange:#a33500;--orange-bg:#fff4ee;--orange-bd:#fdba74;
+      --red:#9b1919;--red-bg:#fef3f3;--red-bd:#fca5a5;
+      --sh:0 1px 3px rgba(8,25,40,.07),0 3px 8px rgba(8,25,40,.05);
+      --sh-md:0 4px 16px rgba(8,25,40,.1);--sh-lg:0 12px 36px rgba(8,25,40,.14);
+      --r:10px;--rl:14px;
+    }
+    *{margin:0;padding:0;box-sizing:border-box;}
+    body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:14px;line-height:1.6;min-height:100vh;-webkit-font-smoothing:antialiased;}
+    .layout{display:flex;min-height:100vh;}
+    .sidebar{width:240px;background:linear-gradient(180deg,var(--sidebar) 0%,var(--sidebar-hi) 100%);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;box-shadow:4px 0 24px rgba(8,25,40,0.22);}
+    .logo{padding:18px 16px 14px;border-bottom:1px solid rgba(255,255,255,0.07);display:flex;flex-direction:column;align-items:flex-start;}
+    .logo-img{width:128px;height:auto;margin-bottom:6px;border-radius:5px;}
+    .logo-title{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:rgba(160,200,235,0.5);}
+    .nav{padding:10px 8px;flex:1;overflow-y:auto;}
+    .nav-section{font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:rgba(100,160,205,0.55);padding:0 10px;margin:16px 0 4px;}
+    .nav-section:first-child{margin-top:0;}
+    .nav-btn{display:flex;align-items:center;gap:9px;width:100%;padding:9px 12px;border:none;background:none;color:rgba(170,208,238,0.82);border-radius:var(--r);cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;font-weight:500;transition:all .18s;text-align:left;border-left:3px solid transparent;margin-bottom:1px;}
+    .nav-btn:hover{background:rgba(255,255,255,0.07);color:white;border-left-color:rgba(0,184,217,0.4);}
+    .nav-btn.active{background:rgba(0,184,217,0.14);color:#38ddf8;border-left-color:#00b8d9;font-weight:600;}
+    .nav-badge{margin-left:auto;font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;min-width:18px;text-align:center;}
+    .nb-red{background:#ef4444;color:white;}.nb-yellow{background:#f59e0b;color:#000;}
+    .sidebar-footer{padding:12px;border-top:1px solid rgba(255,255,255,0.07);}
+    .sync-card{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:var(--r);padding:10px 12px;}
+    .sync-label{font-size:9px;color:rgba(100,160,205,0.65);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px;font-weight:700;}
+    .sync-val{font-size:11px;color:rgba(180,215,240,0.9);font-weight:600;}
+    .sync-btn{margin-top:8px;width:100%;background:rgba(0,184,217,0.16);border:1px solid rgba(0,184,217,0.3);color:#38ddf8;border-radius:8px;padding:7px;cursor:pointer;font-size:11px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:600;transition:all .18s;}
+    .sync-btn:hover{background:var(--cyan);color:white;border-color:var(--cyan);}
+    .main{margin-left:240px;flex:1;display:flex;flex-direction:column;}
+    .topbar{padding:13px 28px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:white;position:sticky;top:0;z-index:50;box-shadow:0 1px 0 var(--border),0 2px 12px rgba(8,25,40,0.06);}
+    .page-title{font-size:18px;font-weight:800;letter-spacing:-.02em;color:var(--text);}
+    .page-sub{font-size:11px;color:var(--text3);margin-top:1px;font-weight:500;}
+    .topbar-right{display:flex;gap:8px;align-items:center;}
+    .btn{padding:8px 16px;border-radius:8px;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:700;cursor:pointer;transition:all .18s;}
+    .btn-primary{background:var(--accent);color:white;box-shadow:0 2px 8px rgba(0,111,179,0.28);}
+    .btn-primary:hover{background:#005fa0;transform:translateY(-1px);}
+    .btn-ghost{background:white;border:1.5px solid var(--border);color:var(--text2);}
+    .btn-ghost:hover{border-color:var(--accent2);color:var(--accent);}
+    .content{padding:24px 28px;flex:1;}
+
+    /* RESUMEN COBRANZA */
+    .resumen-cob{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rl);padding:20px;margin-bottom:20px;}
+    .resumen-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+    .resumen-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+    .resumen-item{background:white;border-radius:10px;padding:16px;box-shadow:var(--sh);}
+    .resumen-item.total{background:linear-gradient(135deg,#e8f4fc,#d6eaf8);border:1.5px solid #93c5e8;}
+    .resumen-item.con-cont{background:linear-gradient(135deg,#ecfdf5,#d1fae5);border:1.5px solid #6ee7b7;}
+    .resumen-item.sin-cont{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:1.5px solid #fcd34d;}
+    .ri-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:8px;}
+    .ri-main{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;}
+    .ri-clientes{font-size:26px;font-weight:800;}
+    .ri-clientes.blue{color:var(--accent);}.ri-clientes.green{color:var(--green);}.ri-clientes.yellow{color:#b45309;}
+    .ri-sub{font-size:11px;color:var(--text3);}
+    .ri-monto{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;margin-bottom:4px;}
+    .ri-monto.blue{color:var(--accent);}.ri-monto.green{color:var(--green);}.ri-monto.yellow{color:#b45309;}
+    .ri-docs{font-size:11px;color:var(--text3);}
+    .ri-atrasos{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;}
+    .ri-chip{font-size:10px;padding:2px 7px;border-radius:5px;font-weight:600;}
+    .chip-30{background:rgba(245,158,11,.15);color:#b45309;}
+    .chip-60{background:rgba(249,115,22,.15);color:#a33500;}
+    .chip-90{background:rgba(239,68,68,.15);color:#9b1919;}
+    .softnet-match{font-size:10px;color:var(--text3);margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;align-items:center;gap:6px;}
+    .match-ok{color:var(--green);font-weight:700;}.match-diff{color:#b45309;font-weight:700;}
+
+    /* STATS */
+    .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+    .stat{background:white;border:1.5px solid var(--border);border-radius:var(--rl);padding:20px;box-shadow:var(--sh);transition:all .2s;}
+    .stat:hover{box-shadow:var(--sh-md);transform:translateY(-2px);}
+    .stat-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;font-weight:700;}
+    .stat-val{font-size:32px;font-weight:800;line-height:1;letter-spacing:-.03em;}
+    .stat-sub{font-size:11px;color:var(--text3);margin-top:6px;font-weight:500;}
+    .sv-blue{color:var(--accent);}.sv-red{color:var(--red);}.sv-green{color:var(--green);}.sv-yellow{color:var(--yellow);}
+
+    /* TABS */
+    .tabs{display:flex;gap:2px;background:var(--bg3);padding:3px;border-radius:10px;margin-bottom:18px;width:fit-content;}
+    .tab{padding:7px 18px;border-radius:9px;border:none;background:none;color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;display:flex;align-items:center;gap:6px;}
+    .tab:hover{color:var(--text);}
+    .tab.active{background:var(--bg2);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.3);}
+    .tab-badge{font-size:10px;font-weight:700;padding:1px 5px;border-radius:10px;}
+    .tb-blue{background:rgba(59,130,246,.2);color:#1d4ed8;}.tb-yellow{background:rgba(245,158,11,.2);color:#b45309;}.tb-red{background:rgba(239,68,68,.2);color:#9b1919;}
+
+    /* CARD */
+    .card{background:white;border:1.5px solid var(--border);border-radius:var(--rl);overflow:hidden;box-shadow:var(--sh);}
+    .card-header{padding:13px 18px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--bg3);}
+    .card-title{font-weight:700;font-size:13px;display:flex;align-items:center;gap:8px;color:var(--text);}
+    .toolbar{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;background:white;flex-wrap:wrap;}
+    .search{flex:1;min-width:160px;background:var(--bg3);border:1.5px solid var(--border);border-radius:8px;padding:8px 14px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;outline:none;transition:all .18s;}
+    .search::placeholder{color:var(--text3);}.search:focus{border-color:var(--accent);}
+    .filt{padding:5px 12px;border-radius:6px;border:1.5px solid var(--border);background:white;color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s;}
+    .filt:hover{background:var(--bg3);color:var(--text);}.filt.on{background:var(--accent);border-color:var(--accent);color:white;}
+    .tbl-wrap{overflow-x:auto;}
+    table{width:100%;border-collapse:collapse;}
+    th{padding:11px 16px;font-size:9px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--text2);border-bottom:2px solid var(--border);text-align:left;white-space:nowrap;background:var(--bg3);}
+    td{padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle;color:var(--text);}
+    tr:last-child td{border-bottom:none;}tr:hover td{background:#eef6ff;}
+    .pag{padding:10px 16px;border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--text2);background:var(--bg3);font-weight:600;}
+    .pag-btns{display:flex;gap:3px;}
+    .pag-btn{width:28px;height:28px;border-radius:6px;border:1.5px solid var(--border);background:white;color:var(--text2);cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .18s;font-weight:700;}
+    .pag-btn:hover{background:var(--accent);border-color:var(--accent);color:white;}.pag-btn:disabled{opacity:.3;cursor:not-allowed;}
+    .badge{display:inline-flex;align-items:center;padding:3px 9px;border-radius:6px;font-size:10px;font-weight:700;white-space:nowrap;}
+    .b-red{background:var(--red-bg);color:var(--red);border:1px solid var(--red-bd);}
+    .b-orange{background:var(--orange-bg);color:var(--orange);border:1px solid var(--orange-bd);}
+    .b-yellow{background:var(--yellow-bg);color:var(--yellow);border:1px solid var(--yellow-bd);}
+    .b-green{background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd);}
+    .b-blue{background:#eff7ff;color:#1d5fa0;border:1px solid #bfdbfe;}
+    .b-gray{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+    .doc-pill{display:inline-flex;align-items:center;gap:3px;padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;margin:1px;}
+    .dp-33{background:#dbeafe;color:#1e40af;border:1px solid #93c5fd;}.dp-39{background:#fef9c3;color:#854d0e;border:1px solid #fde047;}
+    .act{padding:4px 9px;border-radius:5px;border:1px solid var(--border);background:none;color:var(--text2);cursor:pointer;font-size:11px;font-family:'Plus Jakarta Sans',sans-serif;transition:all .15s;}
+    .act:hover{background:var(--bg3);color:var(--text);}.act-p{border-color:rgba(59,130,246,.3);color:var(--accent);}.act-p:hover{background:rgba(59,130,246,.15);}
+    th.sortable{cursor:pointer;user-select:none;}th.sortable:hover{color:var(--accent);}
+    th.sortable.asc::after{content:' ▲';font-size:8px;color:var(--accent);}
+    th.sortable.desc::after{content:' ▼';font-size:8px;color:var(--accent);}
+
+    /* FILTROS AÑO COBRANZA */
+    .year-filters{display:flex;gap:6px;align-items:center;flex-wrap:wrap;}
+    .year-stats{display:flex;gap:12px;padding:10px 14px;background:var(--bg3);border-radius:8px;margin:0 14px 10px;font-size:12px;}
+    .ys-item{display:flex;flex-direction:column;gap:2px;}
+    .ys-label{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;}
+    .ys-val{font-family:'JetBrains Mono',monospace;font-weight:600;font-size:12px;}
+
+    /* MODAL */
+    .modal-ol{position:fixed;inset:0;background:rgba(8,25,40,0.55);backdrop-filter:blur(6px);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+    .modal{background:white;border:1.5px solid var(--border);border-radius:16px;width:100%;max-width:660px;max-height:88vh;overflow-y:auto;animation:mIn .22s ease;box-shadow:var(--sh-lg);}
+    @keyframes mIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+    .modal-hdr{padding:16px 22px;border-bottom:1.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--bg3);z-index:1;}
+    .modal-title{font-size:15px;font-weight:800;color:var(--text);letter-spacing:-.01em;}
+    .modal-x{width:28px;height:28px;border-radius:7px;border:1.5px solid var(--border);background:white;color:var(--text2);cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:all .18s;}
+    .modal-x:hover{background:var(--red-bg);border-color:var(--red-bd);color:var(--red);}
+    .modal-body{padding:22px;}.modal-ftr{padding:14px 22px;border-top:1.5px solid var(--border);display:flex;gap:8px;justify-content:flex-end;background:var(--bg3);}
+    .ficha-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;}
+    .fi{background:var(--bg3);border:1px solid var(--border);border-radius:9px;padding:11px 13px;}
+    .fi-l{font-size:9px;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;font-weight:700;}
+    .fi-v{font-size:13px;color:var(--text);font-weight:600;word-break:break-word;}
+    .sec{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin:18px 0 8px;padding-bottom:6px;border-bottom:1.5px solid var(--border);}
+    .deuda-card{border-radius:10px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+    .dc-r{background:var(--red-bg);border:1.5px solid var(--red-bd);}.dc-o{background:var(--orange-bg);border:1.5px solid var(--orange-bd);}
+    .dc-y{background:var(--yellow-bg);border:1.5px solid var(--yellow-bd);}.dc-g{background:var(--green-bg);border:1.5px solid var(--green-bd);}
+    .deuda-monto{font-size:22px;font-weight:800;}
+    .docs-table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:12px;}
+    .docs-table th{padding:7px 10px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);text-align:left;}
+    .docs-table td{padding:8px 10px;border-bottom:1px solid var(--border);}
+    .docs-table tr:last-child td{border-bottom:none;}
+    .hist-item{padding:11px 13px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:6px;}
+    .hist-header{display:flex;align-items:center;gap:8px;margin-bottom:4px;}
+    .hist-tipo{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;}
+    .ht-email{background:#dbeafe;color:#1d4ed8;}.ht-llamada{background:var(--green-bg);color:var(--green);}
+    .ht-whatsapp{background:#dcfce7;color:#16a34a;}.ht-comentario{background:var(--bg4);color:var(--text2);}
+    .hist-fecha{font-size:10px;color:var(--text3);}.hist-detalle{font-size:12px;color:var(--text2);}
+    .form-group{margin-bottom:12px;}
+    .form-label{font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;display:block;}
+    .form-select,.form-input{width:100%;background:white;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);font-family:'Plus Jakarta Sans',sans-serif;font-size:13px;outline:none;transition:all .18s;}
+    .form-select:focus,.form-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(0,143,196,0.1);}
+    .cto-item{padding:10px 12px;background:var(--bg3);border:1px solid var(--border);border-radius:8px;margin-bottom:5px;display:flex;align-items:center;gap:10px;}
+    .cto-av{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;color:white;}
+    .cto-info{flex:1;min-width:0;}.cto-name{font-size:12px;font-weight:600;}.cto-email{font-size:11px;color:var(--text3);}
+    .cto-cob{font-size:9px;padding:3px 7px;background:var(--green-bg);color:var(--green);border:1px solid var(--green-bd);border-radius:5px;font-weight:700;}
+    .pago-section{background:var(--bg3);border:1.5px solid var(--border);border-radius:10px;padding:16px;margin-top:12px;}
+    .pago-title{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:10px;text-transform:uppercase;letter-spacing:.06em;}
+    .pago-item{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px;font-size:12px;color:var(--text2);}
+    .pago-aviso{font-size:11px;color:var(--yellow);background:var(--yellow-bg);border:1px solid var(--yellow-bd);border-radius:7px;padding:8px 10px;margin-top:8px;}
+    .pago-link{display:inline-block;background:var(--accent);color:white;padding:8px 16px;border-radius:7px;text-decoration:none;font-size:12px;font-weight:700;margin-top:6px;}
+    .nvs-hist{background:var(--bg3);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px;}
+    .nvs-title{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
+    .nv-row{display:flex;align-items:center;gap:12px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px;}
+    .nv-row:last-child{border-bottom:none;}
+    .nv-folio{font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--text2);width:60px;flex-shrink:0;}
+    .nv-fecha{color:var(--text3);flex:1;}.nv-qty{color:var(--text2);width:40px;text-align:center;font-weight:600;}
+    .nv-monto{font-family:'JetBrains Mono',monospace;font-weight:700;color:var(--text);width:80px;text-align:right;}
+    .freq-card{background:linear-gradient(135deg,var(--accent-bg),#e0f0ff);border:1.5px solid var(--border2);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:16px;margin-bottom:8px;}
+    .freq-big{font-size:28px;font-weight:800;color:var(--accent);letter-spacing:-.02em;}
+    .prod-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px;}
+    .prod-chip{background:var(--accent-bg);border:1px solid var(--border2);color:var(--accent);font-size:10px;font-weight:700;padding:3px 9px;border-radius:6px;}
+
+    /* LOADER */
+    .loader-ol{position:fixed;inset:0;background:rgba(8,25,40,0.55);backdrop-filter:blur(6px);z-index:300;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+    .loader-spin{width:38px;height:38px;border:3px solid var(--border);border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite;}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .loader-txt{font-size:13px;color:white;font-weight:600;}
+    .empty{padding:48px 20px;text-align:center;color:var(--text3);}
+    .empty-title{font-size:13px;font-weight:600;color:var(--text2);}
+    .mini-item{padding:10px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+    .mini-item:last-child{border-bottom:none;}.mini-item:hover{background:var(--accent-bg);}
+    .mini-name{font-size:12px;font-weight:500;}.mini-sub{font-size:10px;color:var(--text3);}
+    .dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0;}
+    .d-red{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,0.15);}.d-yellow{background:#f59e0b;}
+    .mono{font-family:'JetBrains Mono',monospace;}
+
+    /* MAPA */
+    .mapa-wrap{height:320px;border-radius:var(--rl);overflow:hidden;border:1.5px solid var(--border);margin-bottom:20px;position:relative;box-shadow:var(--sh);transition:all .3s ease;}
+    .mapa-wrap.expandido{position:fixed;inset:0;z-index:400;height:auto!important;border-radius:0;margin:0;border:none;overflow:visible;}
+    .mapa-wrap.expandido #mapa-clientes{height:100%!important;position:absolute;inset:0;}
+    #mapa-clientes{width:100%;height:100%;}
+    .mapa-leyenda{position:absolute;bottom:10px;left:10px;background:white;border:1px solid var(--border);border-radius:8px;padding:7px 12px;font-size:11px;box-shadow:var(--sh);display:flex;gap:12px;align-items:center;z-index:10;flex-wrap:wrap;}
+    .leyenda-item{display:flex;align-items:center;gap:5px;font-weight:600;color:var(--text2);}
+    .leyenda-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+    .ld-activo{background:#059669;}.ld-inactivo{background:#f59e0b;}.ld-deuda{background:#dc2626;}
+    .mapa-contador{position:absolute;top:10px;right:10px;background:rgba(8,25,40,.82);color:white;border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;z-index:10;}
+    .mapa-cargando{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--text3);background:var(--bg3);font-weight:600;}
+    .mapa-expand-btn{position:absolute;top:10px;left:10px;z-index:20;background:white;border:1px solid var(--border);border-radius:7px;padding:5px 10px;cursor:pointer;font-size:14px;font-weight:700;box-shadow:var(--sh);transition:all .18s;}
+    .mapa-expand-btn:hover{background:var(--accent);color:white;}
+    .mapa-search-wrap{position:absolute;top:10px;left:56px;z-index:20;width:260px;}
+    .mapa-search-input{width:100%;background:white;border:1.5px solid var(--border);border-radius:8px;padding:7px 12px;font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;color:var(--text);outline:none;box-shadow:var(--sh);}
+    .mapa-search-input:focus{border-color:var(--accent);}
+    .overlay-expand{display:none;position:fixed;inset:0;z-index:399;background:rgba(8,25,40,0.5);}
+    .overlay-expand.visible{display:block;}
+
+    /* FILTROS AÑO CLIENTES */
+    .year-btns{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px;}
+    .yr-btn{padding:6px 14px;border-radius:8px;border:1.5px solid var(--border);background:white;color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s;}
+    .yr-btn:hover{background:var(--bg3);}.yr-btn.on{background:var(--accent);border-color:var(--accent);color:white;}
+    .year-stats-cli{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px;}
+    .ysc-item{background:white;border:1.5px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:var(--sh);}
+    .ysc-label{font-size:9px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px;}
+    .ysc-val{font-size:22px;font-weight:800;letter-spacing:-.02em;}
+    .ysc-sub{font-size:10px;color:var(--text3);margin-top:2px;font-weight:500;}
+    .comuna-filter{padding:6px 12px;border-radius:6px;border:1.5px solid var(--border);background:white;color:var(--text2);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;cursor:pointer;min-width:160px;}
+    .comuna-filter:focus{border-color:var(--accent);outline:none;}
+
+    /* CHECKBOX MASIVO */
+    .check-bar{display:none;padding:10px 14px;background:var(--accent-bg);border-bottom:1.5px solid var(--border2);align-items:center;gap:10px;flex-wrap:wrap;}
+    .check-bar.visible{display:flex;}
+    .check-count{font-size:12px;font-weight:700;color:var(--accent);}
+    .check-actions{display:flex;gap:6px;margin-left:auto;}
+    .cb-action{padding:5px 12px;border-radius:6px;border:none;font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:700;cursor:pointer;transition:all .18s;}
+    .cb-email{background:var(--accent);color:white;}.cb-email:hover{background:#005fa0;}
+    .cb-clear{background:white;border:1.5px solid var(--border);color:var(--text2);}.cb-clear:hover{background:var(--bg3);}
+    .row-check{width:16px;height:16px;cursor:pointer;accent-color:var(--accent);}
+    th.th-check{width:36px;text-align:center;}
+    .cli-addr{max-width:160px;}
+    .cli-dir-text{font-size:11px;color:var(--text);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+    .cli-comuna-text{font-size:10px;color:var(--text3);font-weight:600;text-transform:uppercase;letter-spacing:.04em;}
+    .prod-mini{font-size:10px;background:var(--bg3);border:1px solid var(--border);color:var(--text2);padding:2px 6px;border-radius:4px;font-weight:600;display:inline-block;margin:1px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle;}
+
+    .vista{display:none;}.vista.active{display:block;}
+    .sub-vista{display:none;}.sub-vista.active{display:block;}
+    /* COMODATOS EXPANDIBLE */
+.cmd-expand-btn{width:24px;height:24px;border-radius:5px;border:1.5px solid var(--border);background:white;color:var(--text2);cursor:pointer;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .18s;flex-shrink:0;}
+.cmd-expand-btn:hover{background:var(--accent);border-color:var(--accent);color:white;}
+.cmd-expand-btn.open{background:var(--accent);border-color:var(--accent);color:white;}
+.cmd-detalle-row{background:var(--bg3);}
+.cmd-detalle-inner{padding:14px 18px;}
+.cmd-detalle-title{font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;}
+.cmd-resumen-tipos{display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;}
+.cmd-tipo-card{background:white;border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;min-width:140px;}
+.cmd-tipo-label{font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;}
+.cmd-tipo-val{font-size:20px;font-weight:800;color:var(--accent);}
+.cmd-tipo-sub{font-size:10px;color:var(--text3);margin-top:2px;}
+.cmd-guias-table{width:100%;border-collapse:collapse;font-size:11px;}
+.cmd-guias-table th{padding:6px 10px;font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text3);border-bottom:1px solid var(--border);text-align:left;background:var(--bg4);}
+.cmd-guias-table td{padding:7px 10px;border-bottom:1px solid var(--border);}
+.cmd-guias-table tr:last-child td{border-bottom:none;}
+.op-entrega{color:var(--green);font-weight:700;}.op-retiro{color:var(--red);font-weight:700;}
+
+/* PRINT */
+@media print{
+  .sidebar,.topbar,.toolbar,.pag,.btn,.nav-btn,.sync-card,.check-bar,
+  .mapa-wrap,.year-btns,.tabs,.modal-ol,.loader-ol,
+  #cmd-tipo-stats,.cmd-expand-btn{display:none!important;}
+  .main{margin-left:0!important;}
+  .card{box-shadow:none!important;border:1px solid #ccc!important;}
+  body{background:white!important;}
+  .vista{display:none!important;}
+  .vista.active{display:block!important;}
+}
+  </style>
+</head>
+<body>
+<div class="layout">
+<aside class="sidebar">
+  <div class="logo">
+    <img class="logo-img" src="data:image/png;base64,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" alt="Agua San Cristóbal">
+    <div class="logo-title">CRM Comercial</div>
+  </div>
+  <nav class="nav">
+    <div class="nav-section">Principal</div>
+    <button class="nav-btn active" onclick="ir('dashboard')" id="nav-dashboard">▣ &nbsp;Dashboard</button>
+    <div class="nav-section">Gestión Comercial</div>
+    <button class="nav-btn" onclick="ir('cobranza')" id="nav-cobranza">◈ &nbsp;Cobranza
+      <span class="nav-badge nb-red" id="nb-cob" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" onclick="ir('clientes')" id="nav-clientes">◉ &nbsp;Clientes
+      <span class="nav-badge nb-yellow" id="nb-cli" style="display:none">0</span>
+    </button>
+    <button class="nav-btn" onclick="ir('contratos')" id="nav-contratos">◫ &nbsp;Facturación</button>
+    <div class="nav-section">Informes</div>
+   <button class="nav-btn" onclick="ir('comodatos')" id="nav-comodatos">◈ &nbsp;Comodatos</button>
+   <button class="nav-btn" onclick="ir('consumo')" id="nav-consumo">◉ &nbsp;Consumo clientes</button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sync-card">
+      <div class="sync-label">Última sync</div>
+      <div class="sync-val" id="sync-hora">—</div>
+      <button class="sync-btn" onclick="syncManual()">↺ Sincronizar ahora</button>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="page-sub" id="page-sub">Vista general del negocio</div>
+    </div>
+    <div class="topbar-right" id="topbar-right"></div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="vista active" id="vista-dashboard">
+      <div class="stats-grid">
+        <div class="stat"><div class="stat-label">Total con deuda</div><div class="stat-val sv-red" id="s-cob-total">—</div><div class="stat-sub">clientes</div></div>
+        <div class="stat"><div class="stat-label">Crítico +90 días</div><div class="stat-val sv-red" id="s-90">—</div><div class="stat-sub">gestión urgente</div></div>
+        <div class="stat"><div class="stat-label">Contratos activos</div><div class="stat-val sv-green" id="s-contratos">—</div><div class="stat-sub">planes vigentes</div></div>
+        <div class="stat"><div class="stat-label">Clientes inactivos</div><div class="stat-val sv-yellow" id="s-inac">—</div><div class="stat-sub">+60 días sin compra</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot d-red"></span> Morosos +90 días</div><button class="act" onclick="ir('cobranza')">Ver todos</button></div>
+          <div id="dash-morosos"><div class="empty"><div class="empty-title">Cargando...</div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot d-yellow"></span> Sin actividad reciente</div><button class="act" onclick="ir('contratos')">Ver todos</button></div>
+          <div id="dash-inac"><div class="empty"><div class="empty-title">Cargando...</div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- COBRANZA -->
+    <div class="vista" id="vista-cobranza">
+      <div class="resumen-cob">
+        <div class="resumen-title">
+          <span>📊 Resumen de cobranza</span>
+          <span id="resumen-sync" style="font-size:10px;color:var(--text3);font-weight:400">—</span>
+        </div>
+        <div class="resumen-grid">
+          <div class="resumen-item total">
+            <div class="ri-label">Total general</div>
+            <div class="ri-main"><div class="ri-clientes blue" id="r-total-cli">—</div><div class="ri-sub">clientes</div></div>
+            <div class="ri-monto blue" id="r-total-monto">—</div>
+            <div class="ri-docs" id="r-total-docs">— documentos</div>
+            <div class="ri-atrasos">
+              <span class="ri-chip chip-30" id="r-30">+30d: —</span>
+              <span class="ri-chip chip-60" id="r-60">+60d: —</span>
+              <span class="ri-chip chip-90" id="r-90">+90d: —</span>
+            </div>
+          </div>
+          <div class="resumen-item con-cont">
+            <div class="ri-label">🏢 Con contrato — Crédito 30d</div>
+            <div class="ri-main"><div class="ri-clientes green" id="r-cc-cli">—</div><div class="ri-sub">clientes</div></div>
+            <div class="ri-monto green" id="r-cc-monto">—</div>
+            <div class="ri-docs" id="r-cc-docs">— documentos</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:8px">Solo transferencia bancaria</div>
+          </div>
+          <div class="resumen-item sin-cont">
+            <div class="ri-label">🏠 Sin contrato — Cobro inmediato</div>
+            <div class="ri-main"><div class="ri-clientes yellow" id="r-sc-cli">—</div><div class="ri-sub">clientes</div></div>
+            <div class="ri-monto yellow" id="r-sc-monto">—</div>
+            <div class="ri-docs" id="r-sc-docs">— documentos</div>
+            <div style="font-size:10px;color:var(--text3);margin-top:8px">Transferencia o Webpay</div>
+          </div>
+        </div>
+        <div class="softnet-match" id="softnet-match">⏳ Cargando datos...</div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tab-cob-cc" onclick="tabCob('cc')">🏢 Con contrato <span class="tab-badge tb-blue" id="tc-cc">—</span></button>
+        <button class="tab" id="tab-cob-sc" onclick="tabCob('sc')">🏠 Sin contrato <span class="tab-badge tb-yellow" id="tc-sc">—</span></button>
+      </div>
+      <div class="sub-vista active" id="sv-cob-cc">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Empresas con contrato — Crédito 30 días</div>
+            <div style="display:flex;gap:5px">
+              <button class="filt on" id="fc-todos" onclick="fCob('todos')">Todos</button>
+              <button class="filt" id="fc-30" onclick="fCob('30')">+30d</button>
+              <button class="filt" id="fc-60" onclick="fCob('60')">+60d</button>
+              <button class="filt" id="fc-90" onclick="fCob('90')">+90d</button>
+            </div>
+          </div>
+          <div class="toolbar">
+            <input class="search" id="q-cob-cc" placeholder="Buscar cliente o RUT..." oninput="aplCob()">
+            <div class="year-filters">
+              <button class="filt on" id="fy-todos" onclick="fYear('todos')">📅 Todos</button>
+              <button class="filt" id="fy-actual" onclick="fYear('actual')">2026</button>
+              <button class="filt" id="fy-pasado" onclick="fYear('pasado')">2025</button>
+              <button class="filt" id="fy-ant" onclick="fYear('ant')">Anteriores</button>
+            </div>
+          </div>
+          <div class="year-stats" id="year-stats" style="display:none">
+            <div class="ys-item"><div class="ys-label">Filtro</div><div class="ys-val" id="ys-label">—</div></div>
+            <div class="ys-item"><div class="ys-label">Clientes</div><div class="ys-val" id="ys-cli">—</div></div>
+            <div class="ys-item"><div class="ys-label">Documentos</div><div class="ys-val" id="ys-docs">—</div></div>
+            <div class="ys-item"><div class="ys-label">Total deuda</div><div class="ys-val" id="ys-monto" style="color:var(--red)">—</div></div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th class="sortable" onclick="doSort('cc','razon')" id="th-cc-razon">Cliente</th>
+              <th>RUT</th>
+              <th class="sortable" style="text-align:center" onclick="doSort('cc','n_docs')" id="th-cc-n_docs">Docs</th>
+              <th class="sortable" style="text-align:right" onclick="doSort('cc','monto')" id="th-cc-monto">Deuda</th>
+              <th class="sortable" style="text-align:center" onclick="doSort('cc','dias')" id="th-cc-dias">Atraso</th>
+              <th style="text-align:center">Estado</th>
+              <th style="text-align:center">Acciones</th>
+            </tr></thead>
+            <tbody id="tbody-cob-cc"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-cob-cc">—</span><div class="pag-btns"><button class="pag-btn" id="pp-cob-cc" onclick="pCob('cc',-1)">‹</button><button class="pag-btn" id="pn-cob-cc" onclick="pCob('cc',1)">›</button></div></div>
+        </div>
+      </div>
+      <div class="sub-vista" id="sv-cob-sc">
+        <div class="card">
+          <div class="card-header"><div class="card-title"><span class="dot d-red"></span> Sin contrato — Cobro inmediato</div></div>
+          <div class="toolbar"><input class="search" id="q-cob-sc" placeholder="Buscar cliente o RUT..." oninput="aplCob()"></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th class="sortable" onclick="doSort('sc','razon')" id="th-sc-razon">Cliente</th>
+              <th>RUT</th>
+              <th class="sortable" style="text-align:center" onclick="doSort('sc','n_docs')" id="th-sc-n_docs">Docs</th>
+              <th class="sortable" style="text-align:right" onclick="doSort('sc','monto')" id="th-sc-monto">Deuda</th>
+              <th class="sortable" style="text-align:center" onclick="doSort('sc','dias')" id="th-sc-dias">Días</th>
+              <th style="text-align:center">Urgencia</th>
+              <th style="text-align:center">Acciones</th>
+            </tr></thead>
+            <tbody id="tbody-cob-sc"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-cob-sc">—</span><div class="pag-btns"><button class="pag-btn" id="pp-cob-sc" onclick="pCob('sc',-1)">‹</button><button class="pag-btn" id="pn-cob-sc" onclick="pCob('sc',1)">›</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CLIENTES -->
+    <div class="vista" id="vista-clientes">
+      <div class="mapa-wrap" id="mapa-wrap">
+        <button class="mapa-expand-btn" id="mapa-expand-btn" onclick="toggleMapaExpandido()">⤢</button>
+        <div class="mapa-search-wrap"><input class="mapa-search-input" id="mapa-search" placeholder="Buscar cliente en mapa..." oninput="buscarEnMapa(this.value)"></div>
+        <div id="mapa-clientes"><div class="mapa-cargando">🗺️ Cargando mapa...</div></div>
+        <div class="mapa-leyenda">
+          <div class="leyenda-item"><span class="leyenda-dot ld-activo"></span>Activo</div>
+          <div class="leyenda-item"><span class="leyenda-dot ld-inactivo"></span>Inactivo</div>
+          <div class="leyenda-item"><span class="leyenda-dot ld-deuda"></span>Con deuda</div>
+          <div class="leyenda-item" style="margin-left:8px;padding-left:8px;border-left:1px solid var(--border)">
+            <label style="display:flex;align-items:center;gap:4px;cursor:pointer;font-size:10px;color:var(--text2);font-weight:600;">
+              <input type="checkbox" id="toggle-comunas" onchange="toggleComunas(this.checked)" style="accent-color:var(--accent)"> Comunas
+            </label>
+          </div>
+        </div>
+        <div class="mapa-contador" id="mapa-contador">— clientes</div>
+      </div>
+      <div class="year-btns">
+        <button class="yr-btn on" id="yr-todos" onclick="filtrarYear('todos')">📅 Todos</button>
+        <button class="yr-btn" id="yr-mes" onclick="filtrarYear('mes')">Este mes</button>
+        <button class="yr-btn" id="yr-mesant" onclick="filtrarYear('mesant')">Mes anterior</button>
+        <button class="yr-btn" id="yr-2026" onclick="filtrarYear('2026')">2026</button>
+        <button class="yr-btn" id="yr-2025" onclick="filtrarYear('2025')">2025</button>
+        <button class="yr-btn" id="yr-ant" onclick="filtrarYear('ant')">Anteriores</button>
+      </div>
+      <div class="year-stats-cli">
+        <div class="ysc-item"><div class="ysc-label">Clientes</div><div class="ysc-val sv-blue" id="ysc-total">—</div><div class="ysc-sub">en el período</div></div>
+        <div class="ysc-item"><div class="ysc-label">NVs totales</div><div class="ysc-val sv-green" id="ysc-nvs">—</div><div class="ysc-sub">notas de venta</div></div>
+        <div class="ysc-item"><div class="ysc-label">Con coordenadas</div><div class="ysc-val sv-blue" id="ysc-coords">—</div><div class="ysc-sub">en el mapa</div></div>
+        <div class="ysc-item"><div class="ysc-label">Frec. promedio</div><div class="ysc-val sv-yellow" id="ysc-freq">—</div><div class="ysc-sub">días entre pedidos</div></div>
+      </div>
+      <div class="tabs">
+        <button class="tab active" id="tab-cli-cc" onclick="tabCli('cc')">🏢 Con contrato <span class="tab-badge tb-blue" id="tcc-cc">—</span></button>
+        <button class="tab" id="tab-cli-sc" onclick="tabCli('sc')">🏠 Sin contrato <span class="tab-badge tb-yellow" id="tcc-sc">—</span></button>
+      </div>
+      <div class="sub-vista active" id="sv-cli-cc">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Clientes con contrato</div></div>
+          <div class="toolbar">
+            <input class="search" id="q-cli-cc" placeholder="Buscar nombre, RUT, comuna, dirección..." oninput="aplCli()">
+            <select class="comuna-filter" id="filt-comuna-cc" onchange="aplCli()"><option value="">Todas las comunas</option></select>
+          </div>
+          <div class="check-bar" id="check-bar-cc">
+            <span class="check-count" id="check-count-cc">0 seleccionados</span>
+            <div class="check-actions">
+              <button class="cb-action cb-email" onclick="emailMasivo('cc')">📧 Enviar email</button>
+              <button class="cb-action cb-clear" onclick="limpiarSeleccion('cc')">✕ Deseleccionar</button>
+            </div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th class="th-check"><input type="checkbox" id="chk-all-cc" onchange="selTodos('cc',this.checked)"></th>
+              <th>Dirección · Comuna</th>
+              <th class="sortable" onclick="sortCli('razon')" id="sth-cc-razon">Cliente</th>
+              <th class="sortable" onclick="sortCli('dias')" id="sth-cc-dias">Última compra</th>
+              <th style="text-align:center">Días</th>
+              <th style="text-align:center">Frecuencia</th>
+              <th>Últ. NVs</th>
+              <th>Productos</th>
+              <th style="text-align:center">Acción</th>
+            </tr></thead>
+            <tbody id="tbody-cli-cc"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-cli-cc">—</span><div class="pag-btns"><button class="pag-btn" onclick="pCli('cc',-1)">‹</button><button class="pag-btn" onclick="pCli('cc',1)">›</button></div></div>
+        </div>
+      </div>
+      <div class="sub-vista" id="sv-cli-sc">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Clientes sin contrato</div></div>
+          <div class="toolbar">
+            <input class="search" id="q-cli-sc" placeholder="Buscar nombre, RUT, comuna, dirección..." oninput="aplCli()">
+            <select class="comuna-filter" id="filt-comuna-sc" onchange="aplCli()"><option value="">Todas las comunas</option></select>
+          </div>
+          <div class="check-bar" id="check-bar-sc">
+            <span class="check-count" id="check-count-sc">0 seleccionados</span>
+            <div class="check-actions">
+              <button class="cb-action cb-email" onclick="emailMasivo('sc')">📧 Enviar email</button>
+              <button class="cb-action cb-clear" onclick="limpiarSeleccion('sc')">✕ Deseleccionar</button>
+            </div>
+          </div>
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th class="th-check"><input type="checkbox" id="chk-all-sc" onchange="selTodos('sc',this.checked)"></th>
+              <th>Dirección · Comuna</th>
+              <th class="sortable" onclick="sortCli('razon')" id="sth-sc-razon">Cliente</th>
+              <th class="sortable" onclick="sortCli('dias')" id="sth-sc-dias">Última compra</th>
+              <th style="text-align:center">Días</th>
+              <th style="text-align:center">Frecuencia</th>
+              <th>Últ. NVs</th>
+              <th>Productos</th>
+              <th style="text-align:center">Deuda</th>
+              <th style="text-align:center">Acción</th>
+            </tr></thead>
+            <tbody id="tbody-cli-sc"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-cli-sc">—</span><div class="pag-btns"><button class="pag-btn" onclick="pCli('sc',-1)">‹</button><button class="pag-btn" onclick="pCli('sc',1)">›</button></div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FACTURACIÓN -->
+    <div class="vista" id="vista-contratos">
+      <div class="tabs">
+        <button class="tab active" id="tab-fact-act" onclick="tabFact('act')">◫ Contratos activos <span class="tab-badge tb-blue" id="tf-act">—</span></button>
+        <button class="tab" id="tab-fact-inac" onclick="tabFact('inac')">⏸ Inactivos <span class="tab-badge tb-yellow" id="tf-inac">—</span></button>
+      </div>
+      <div class="sub-vista active" id="sv-fact-act">
+        <div class="card">
+          <div class="card-header"><div class="card-title">◫ Contratos activos</div><span class="badge b-green" id="cnt-cont">—</span></div>
+          <div class="toolbar"><input class="search" id="q-cont" placeholder="Buscar cliente, RUT, plan..." oninput="renderCont()"></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Cliente</th><th>N° Contrato</th><th>Plan</th><th style="text-align:center">Tipo fact.</th><th style="text-align:center">Facturación</th></tr></thead>
+            <tbody id="tbody-cont"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-cont">—</span><div class="pag-btns"><button class="pag-btn" onclick="pCont(-1)">‹</button><button class="pag-btn" onclick="pCont(1)">›</button></div></div>
+        </div>
+      </div>
+      <div class="sub-vista" id="sv-fact-inac">
+        <div class="card">
+          <div class="card-header"><div class="card-title">⏸ Clientes inactivos <span style="font-size:11px;font-weight:400;color:var(--text3)">(+60 días sin compra)</span></div></div>
+          <div class="toolbar"><input class="search" id="q-inac" placeholder="Buscar cliente, RUT, comuna..." oninput="renderInac()"></div>
+          <div class="tbl-wrap"><table>
+            <thead><tr>
+              <th>Cliente</th><th>RUT</th>
+              <th style="text-align:center">Días sin compra</th>
+              <th style="text-align:center">Última compra</th>
+              <th style="text-align:center">Total NVs</th>
+              <th style="text-align:center">Acción</th>
+            </tr></thead>
+            <tbody id="tbody-inac"></tbody>
+          </table></div>
+          <div class="pag"><span id="pi-inac">—</span><div class="pag-btns"><button class="pag-btn" onclick="pInac(-1)">‹</button><button class="pag-btn" onclick="pInac(1)">›</button></div></div>
+        </div>
+      </div>
+    </div>
+   <!-- COMODATOS -->
+<div class="vista" id="vista-comodatos">
+  <!-- Totales por tipo de equipo -->
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px">
+    <div class="stat">
+      <div class="stat-label">Dispensadores Frío/Calor</div>
+      <div class="stat-val sv-blue" id="cmd-t-disp">—</div>
+      <div class="stat-sub">equipos en campo</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Purificadores Red</div>
+      <div class="stat-val sv-green" id="cmd-t-puri">—</div>
+      <div class="stat-sub">equipos en campo</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Envases PC 20L</div>
+      <div class="stat-val sv-yellow" id="cmd-t-env">—</div>
+      <div class="stat-sub">equipos en campo</div>
+    </div>
+  </div>
+  <!-- Resumen contratos -->
+  <div style="display:flex;gap:12px;margin-bottom:20px;font-size:12px">
+    <div style="background:white;border:1.5px solid var(--green-bd);border-radius:10px;padding:10px 18px;color:var(--green)" id="cmd-activo-cli">— contratos activos</div>
+    <div style="background:white;border:1.5px solid var(--yellow-bd);border-radius:10px;padding:10px 18px;color:var(--yellow)" id="cmd-activo-eq">— contratos desactivados</div>
+  </div>
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">◈ Stock de comodatos por contrato</div>
+      <button class="btn btn-ghost" onclick="imprimirComodatos()">⎙ Imprimir listado</button>
+    </div>
+    <div class="toolbar">
+      <input class="search" id="q-comodatos" placeholder="Buscar cliente, RUT o N° contrato..." oninput="filtrarComodatos()">
+      <select id="filt-tipo-comodato" onchange="filtrarComodatos()"
+        style="padding:7px 12px;border-radius:6px;border:1.5px solid var(--border);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;background:white;color:var(--text2)">
+        <option value="">Todos los equipos</option>
+        <option value="DISPENSADOR_FRIO_CALOR">Dispensador Frío/Calor</option>
+        <option value="PURIFICADOR_RED">Purificador Red</option>
+        <option value="ENVASE_PC_20">Envase PC 20L</option>
+      </select>
+      <select id="filt-estado-comodato" onchange="filtrarComodatos()"
+        style="padding:7px 12px;border-radius:6px;border:1.5px solid var(--border);font-family:'Plus Jakarta Sans',sans-serif;font-size:11px;font-weight:600;background:white;color:var(--text2)">
+        <option value="">Todos los estados</option>
+        <option value="activo">Activos</option>
+        <option value="desactivado">Desactivados</option>
+      </select>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th style="width:30px"></th>
+          <th>Contrato</th>
+          <th>Cliente</th>
+          <th style="text-align:center">Disp. F/C</th>
+          <th style="text-align:center">Purif.</th>
+          <th style="text-align:center">Env. 20L</th>
+          <th style="text-align:center">Último mov.</th>
+          <th style="text-align:center">Estado · Ficha</th>
+        </tr></thead>
+        <tbody id="tbody-comodatos"></tbody>
+      </table>
+    </div>
+    <div class="pag">
+      <span id="pi-comodatos">—</span>
+      <div class="pag-btns">
+        <button class="pag-btn" onclick="pComodatos(-1)">‹</button>
+        <button class="pag-btn" onclick="pComodatos(1)">›</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONSUMO CLIENTES -->
+<div class="vista" id="vista-consumo">
+  <div class="card" style="margin-bottom:18px">
+    <div class="card-header">
+      <div class="card-title">◉ Búsqueda de consumo por cliente</div>
+    </div>
+    <div style="padding:16px;display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:12px;align-items:end">
+      <div>
+        <label class="form-label">Cliente (RUT o nombre)</label>
+        <input class="search" id="consumo-busqueda"
+          placeholder="Escribe RUT o nombre..."
+          oninput="buscarClienteConsumo(this.value)"
+          style="width:100%">
+        <div id="consumo-sugerencias"
+          style="position:absolute;background:white;border:1.5px solid var(--border);border-radius:8px;z-index:50;width:300px;max-height:200px;overflow-y:auto;display:none;box-shadow:var(--sh-md)">
+        </div>
+      </div>
+      <div>
+        <label class="form-label">Fecha desde</label>
+        <input type="date" class="form-input" id="consumo-desde">
+      </div>
+      <div>
+        <label class="form-label">Fecha hasta</label>
+        <input type="date" class="form-input" id="consumo-hasta">
+      </div>
+      <button class="btn btn-primary" onclick="cargarConsumo()"
+        style="height:38px">Consultar</button>
+    </div>
+  </div>
+
+  <div id="consumo-resultado" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title" id="consumo-titulo">—</div>
+        <button class="btn btn-ghost" onclick="imprimirConsumo()">⎙ Exportar PDF</button>
+      </div>
+      <!-- Resumen -->
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:16px;border-bottom:1px solid var(--border)">
+        <div class="ysc-item">
+          <div class="ysc-label">Total guías</div>
+          <div class="ysc-val sv-blue" id="con-total-guias">—</div>
+        </div>
+        <div class="ysc-item">
+          <div class="ysc-label">Unidades totales</div>
+          <div class="ysc-val sv-green" id="con-total-unidades">—</div>
+        </div>
+        <div class="ysc-item">
+          <div class="ysc-label">Monto total</div>
+          <div class="ysc-val sv-blue" id="con-total-monto">—</div>
+        </div>
+        <div class="ysc-item">
+          <div class="ysc-label">Productos distintos</div>
+          <div class="ysc-val sv-yellow" id="con-total-prods">—</div>
+        </div>
+      </div>
+      <!-- Resumen por producto -->
+      <div style="padding:16px;border-bottom:1px solid var(--border)">
+        <div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px">
+          Resumen por producto
+        </div>
+        <div id="consumo-resumen-prods"></div>
+      </div>
+      <!-- Detalle guías -->
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>N° Guía</th>
+            <th style="text-align:center">Fecha</th>
+            <th>Producto</th>
+            <th style="text-align:center">Cantidad</th>
+            <th style="text-align:right">Total guía</th>
+            <th style="text-align:center">Estado</th>
+            <th>NV ref.</th>
+          </tr></thead>
+          <tbody id="tbody-consumo"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+  </div>
+</div>
+</div>
+
+<div class="overlay-expand" id="overlay-expand" onclick="toggleMapaExpandido()"></div>
+
+<!-- MODAL FICHA -->
+<div class="modal-ol" id="modal-ol" style="display:none" onclick="if(event.target===this)cM()">
+  <div class="modal">
+    <div class="modal-hdr"><div class="modal-title" id="modal-title">—</div><button class="modal-x" onclick="cM()">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-ftr" id="modal-ftr"><button class="btn btn-ghost" onclick="cM()">Cerrar</button></div>
+  </div>
+</div>
+
+<!-- MODAL GESTIÓN -->
+<div class="modal-ol" id="gestion-ol" style="display:none" onclick="if(event.target===this)cG()">
+  <div class="modal" style="max-width:420px">
+    <div class="modal-hdr"><div class="modal-title">Registrar gestión</div><button class="modal-x" onclick="cG()">✕</button></div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label">Tipo</label>
+        <select class="form-select" id="g-tipo">
+          <option value="llamada">📞 Llamada</option>
+          <option value="email">📧 Email</option>
+          <option value="whatsapp">💬 WhatsApp</option>
+          <option value="comentario">📝 Comentario</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Detalle</label><input class="form-input" id="g-detalle" placeholder="Ej: Cliente promete pagar el viernes"></div>
+      <div class="form-group"><label class="form-label">Resultado</label>
+        <select class="form-select" id="g-resultado">
+          <option value="contactado">Contactado</option>
+          <option value="no_contesta">No contesta</option>
+          <option value="promesa_pago">Promesa de pago</option>
+          <option value="pagado">Pagó</option>
+          <option value="disputa">Disputa</option>
+          <option value="otro">Otro</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-ftr"><button class="btn btn-ghost" onclick="cG()">Cancelar</button><button class="btn btn-primary" onclick="guardarGestion()">Guardar</button></div>
+  </div>
+</div>
+
+<div class="loader-ol" id="loader" style="display:none"><div class="loader-spin"></div><div class="loader-txt" id="loader-txt">Procesando...</div></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// SUPABASE DIRECTO DESDE BROWSER
+// ═══════════════════════════════════════════════════════════════
+var SB_URL='https://hestxmvdzowdnalulurd.supabase.co';
+var SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhlc3R4bXZkem93ZG5hbHVsdXJkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU0OTU0OTksImV4cCI6MjA5MTA3MTQ5OX0.F1IVhhjQG3xc9t4O0fYtEquGt3Fbmq3ZZO6OTP1h1Ns';
+
+function sbFetch(tabla,params){
+  var url=SB_URL+'/rest/v1/'+tabla+(params?'?'+params:'');
+  return fetch(url,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Accept':'application/json'}})
+    .then(function(r){if(!r.ok)throw new Error(tabla+' HTTP '+r.status);return r.json();});
+}
+
+// Trae TODAS las filas superando el límite de 1000
+function sbFetchAll(tabla,params){
+  var results=[];
+  var BATCH=1000;
+  var offset=0;
+  function next(){
+    var p=(params?params+'&':'')+'limit='+BATCH+'&offset='+offset;
+    return sbFetch(tabla,p).then(function(lote){
+      if(!lote||!lote.length)return results;
+      results=results.concat(lote);
+      if(lote.length<BATCH)return results;
+      offset+=BATCH;
+      return next();
+    });
+  }
+  return next();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ESTADO GLOBAL
+// ═══════════════════════════════════════════════════════════════
+var PP=25;
+var ST={
+  vista:'dashboard',cobTab:'cc',cliTab:'cc',cobFilt:'todos',
+  cobCC:[],cobSC:[],cobCCf:[],cobSCf:[],cobCCp:1,cobSCp:1,
+  cliCC:[],cliSC:[],cliCCf:[],cliSCf:[],cliCCp:1,cliSCp:1,
+  contD:[],contF:[],contP:1,rutModal:null
+};
+var METAS={
+  dashboard:{title:'Dashboard',sub:'Vista general del negocio'},
+  cobranza:{title:'Cobranza',sub:'Gestión de cuentas por cobrar'},
+  clientes:{title:'Clientes',sub:'Seguimiento y contacto comercial'},
+  contratos:{title:'Facturación',sub:'Contratos activos e inactivos'},
+  comodatos:{title:'Comodatos',sub:'Stock de equipos en campo por cliente'},
+  consumo:{title:'Consumo clientes',sub:'Detalle de productos despachados por período'}
+};
+var inacD=[],inacF=[],inacP=1;
+var factTab='act';
+var yearFilt='todos';
+var sortState={cc:{col:'dias',dir:-1},sc:{col:'dias',dir:-1}};
+var cliYearFilt='todos',cliSortCol='dias',cliSortDir=1;
+var mapaInited=false,mapaObj=null,mapaMarkers=[];
+var comunasLayer=null,comunasData=null,mapaExpandido=false;
+var seleccionados={cc:{},sc:{}};
+
+// ═══════════════════════════════════════════════════════════════
+// CARGA INICIAL — todo en paralelo desde Supabase
+// ═══════════════════════════════════════════════════════════════
+window.onload=function(){cargarTodo();};
+
+function cargarTodo(){
+  loader('Cargando datos...');
+  var t0=Date.now();
+  Promise.all([
+    // 1. Cobranza (clientes con deuda)
+    sbFetchAll('v_resumen_cobranza',
+      'select=rut,razon_social,email_cobranza,tiene_contrato,n_documentos,' +
+      'monto_total_deuda,dias_mayor_atraso,estado_pago,documentos' +
+      '&order=dias_mayor_atraso.desc'),
+    // 2. Maestro clientes
+    sbFetchAll('clientes',
+      'select=rut,razon_social,email,whatsapp,telefono,direccion,comuna,' +
+      'lat,lng,tiene_contrato,contrato_activo&order=rut.asc'),
+    // 3. Actividad clientes
+    sbFetchAll('actividad_clientes',
+      'select=rut,ultima_nv_fecha,total_nvs,dias_sin_nv,inactivo,' +
+      'frecuencia_dias,historial_4,top_productos&order=rut.asc'),
+    // 4. Contratos activos
+    sbFetchAll('contratos',
+      'estado=eq.ACTIVO&select=num_contrato,rut_cliente,proveedor,' +
+      'titulo,tipo_fact,facturacion,con_detalle&order=proveedor.asc'),
+    // 5. Inactivos para dashboard y tab
+    sbFetch('actividad_clientes',
+      'inactivo=eq.true&select=rut,razon_social,ultima_nv_fecha,total_nvs,dias_sin_nv' +
+      '&order=dias_sin_nv.desc&limit=500')
+  ])
+  .then(function(res){
+    loaderOff();
+    var ms=Date.now()-t0;
+    console.log('Datos cargados en '+ms+'ms | cobranza:'+res[0].length+' clientes:'+res[1].length+' actividad:'+res[2].length+' contratos:'+res[3].length);
+    var ahora=new Date();
+    tx('sync-hora',ahora.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}));
+
+    procesarCobranza(res[0]);
+    procesarClientes(res[1],res[2]);
+    procesarContratos(res[3]);
+    procesarInactivos(res[4]);
+  })
+  .catch(function(err){
+    loaderOff();
+    console.error('Error cargando datos:',err);
+    ge('dash-morosos').innerHTML='<div class="empty"><div class="empty-title">Error al cargar: '+err.message+'</div></div>';
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROCESADORES DE DATOS
+// ═══════════════════════════════════════════════════════════════
+function procesarCobranza(lista){
+  ST.cobCC=[];ST.cobSC=[];
+  var stats={m30:0,m60:0,m90:0,totalDeuda:0,totalDocs:0};
+
+  lista.forEach(function(c){
+    var docs=[];
+    try{docs=typeof c.documentos==='string'?JSON.parse(c.documentos):(c.documentos||[]);}catch(e){}
+    var monto=parseInt(c.monto_total_deuda||0);
+    var ndocs=parseInt(c.n_documentos||0);
+    stats.totalDeuda+=monto;
+    stats.totalDocs+=ndocs;
+    if(c.estado_pago==='30dias')stats.m30++;
+    if(c.estado_pago==='60dias')stats.m60++;
+    if(c.estado_pago==='90dias')stats.m90++;
+
+    var obj={
+      rutKey:(c.rut||'').replace(/-/g,'_'),
+      rut:c.rut||'',razon:c.razon_social||'—',
+      email:c.email_cobranza||'',
+      monto:monto,n_docs:ndocs,
+      dias:parseInt(c.dias_mayor_atraso||0),
+      estado_pago:c.estado_pago||'al_dia',
+      tiene_cont:c.tiene_contrato||false,docs:docs
+    };
+    if(c.tiene_contrato)ST.cobCC.push(obj);else ST.cobSC.push(obj);
+  });
+
+  // Stats dashboard
+  tx('s-cob-total',lista.length);
+  tx('s-90',stats.m90);
+  bd('nb-cob',stats.m90);
+
+  // Resumen cobranza
+  var ahora=new Date();
+  tx('resumen-sync','Sync: '+ahora.toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}));
+  tx('r-total-cli',lista.length);
+  ge('r-total-monto').textContent='$'+stats.totalDeuda.toLocaleString('es-CL');
+  tx('r-total-docs',stats.totalDocs+' documentos');
+  tx('r-30','+30d: '+stats.m30);tx('r-60','+60d: '+stats.m60);tx('r-90','+90d: '+stats.m90);
+  tx('tc-cc',ST.cobCC.length);tx('tc-sc',ST.cobSC.length);
+  actualizarResumenDetalle();
+
+  // Softnet match
+  var SOFTNET_CLI=257,SOFTNET_MONTO=31147286;
+  var ok=Math.abs(lista.length-SOFTNET_CLI)<=10&&Math.abs(stats.totalDeuda-SOFTNET_MONTO)<3000000;
+  ge('softnet-match').innerHTML=ok
+    ?'<span class="match-ok">✅ Cuadra con Softnet</span> · Ref: '+SOFTNET_CLI+' cli / $'+SOFTNET_MONTO.toLocaleString('es-CL')
+    :'<span class="match-diff">⚠️ Verificar vs Softnet</span> · CRM: '+lista.length+' cli / $'+stats.totalDeuda.toLocaleString('es-CL')+' · Ref: '+SOFTNET_CLI+' / $'+SOFTNET_MONTO.toLocaleString('es-CL');
+
+  // Morosos dashboard
+  var m90=ST.cobCC.concat(ST.cobSC).filter(function(c){return c.estado_pago==='90dias';}).slice(0,6);
+  renderDashMorosos(m90);
+
+  aplCob();
+}
+
+function procesarClientes(maestro,actividad){
+  ST.cliCC=[];ST.cliSC=[];
+  var mapaA={};
+  (actividad||[]).forEach(function(a){mapaA[a.rut]=a;});
+  var cobMap={};
+  ST.cobCC.concat(ST.cobSC).forEach(function(c){cobMap[c.rut]=c;});
+
+  (maestro||[]).forEach(function(m){
+    var a=mapaA[m.rut]||{};
+    var cobC=cobMap[m.rut]||{};
+    var diasVal=null;
+    if(a.dias_sin_nv!==undefined&&a.dias_sin_nv!==null){
+      diasVal=parseInt(a.dias_sin_nv);
+      if(isNaN(diasVal))diasVal=null;
+    }
+    var hist4=[];
+    var topProd=[];
+    try{
+      hist4=a.historial_4?(typeof a.historial_4==='string'?JSON.parse(a.historial_4):a.historial_4):[];
+      topProd=a.top_productos?(typeof a.top_productos==='string'?JSON.parse(a.top_productos):a.top_productos):[];
+    }catch(ex){}
+    var obj={
+      rutKey:         (m.rut||'').replace(/-/g,'_'),
+      rut:            m.rut||'',razon:m.razon_social||'—',
+      email:          m.email||'',whatsapp:m.whatsapp||'',telefono:m.telefono||'',
+      direccion:      m.direccion||'',comuna:m.comuna||'',
+      lat:            m.lat||null,lng:m.lng||null,
+      tiene_contrato: m.contrato_activo||m.tiene_contrato||false,
+      ultima:         a.ultima_nv_fecha||null,
+      dias:           diasVal,
+      total_nvs:      parseInt(a.total_nvs||0),
+      frecuencia_dias:a.frecuencia_dias?parseInt(a.frecuencia_dias):null,
+      historial_4:    hist4,
+      top_productos:  topProd,
+      inactivo:       a.inactivo||false,
+      tiene_deuda:    (cobC.monto||0)>0,
+      monto_deuda:    cobC.monto||0
+    };
+    if(m.contrato_activo||m.tiene_contrato)ST.cliCC.push(obj);else ST.cliSC.push(obj);
+  });
+
+  ST.cliCC.sort(function(a,b){return(b.dias||0)-(a.dias||0);});
+  ST.cliSC.sort(function(a,b){return(b.dias||0)-(a.dias||0);});
+  tx('tcc-cc',ST.cliCC.length);tx('tcc-sc',ST.cliSC.length);
+  aplCli();
+}
+
+function procesarContratos(lista){
+  ST.contD=(lista||[]).map(function(c){
+    return{rut:c.rut_cliente||'',razon:c.proveedor||'—',
+      num:c.num_contrato||'—',titulo:c.titulo||'—',
+      tipo:c.tipo_fact||'—',fact:c.facturacion||'—',detalle:c.con_detalle||'—'};
+  });
+  ST.contF=ST.contD;
+  tx('cnt-cont',ST.contD.length+' activos');
+  tx('s-contratos',ST.contD.length);
+  tx('tf-act',ST.contD.length);
+  renderCont();
+}
+
+function procesarInactivos(lista){
+  inacD=lista||[];
+  inacF=inacD;
+  tx('s-inac',inacD.length);
+  tx('tf-inac',inacD.length);
+  bd('nb-cli',inacD.length);
+  renderDashInac(inacD.slice(0,6));
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════════════
+function renderDashMorosos(list){
+  var el=ge('dash-morosos');
+  if(!list||!list.length){el.innerHTML='<div class="empty"><div class="empty-title">Sin morosos críticos ✓</div></div>';return;}
+  el.innerHTML=list.map(function(c){
+    return'<div class="mini-item"><div><div class="mini-name">'+e(c.razon)+'</div>'+
+    '<div class="mini-sub mono">'+e(c.rut)+'</div></div>'+
+    '<div style="text-align:right"><div class="mono" style="font-size:12px;color:var(--red)">$'+f(c.monto)+'</div>'+
+    '<div class="mini-sub">'+c.dias+'d</div></div></div>';
+  }).join('');
+}
+
+function renderDashInac(list){
+  var el=ge('dash-inac');
+  if(!list||!list.length){el.innerHTML='<div class="empty"><div class="empty-title">Sin clientes inactivos ✓</div></div>';return;}
+  el.innerHTML=list.map(function(c){
+    return'<div class="mini-item"><div><div class="mini-name">'+e(c.razon_social||c.rut)+'</div>'+
+    '<div class="mini-sub mono">'+e(c.rut||'')+'</div></div>'+
+    '<span class="badge b-yellow">'+(c.dias_sin_nv||0)+'d</span></div>';
+  }).join('');
+}
+
+function actualizarResumenDetalle(){
+  var ccM=0,ccD=0,scM=0,scD=0;
+  ST.cobCC.forEach(function(c){ccM+=c.monto;ccD+=c.n_docs;});
+  ST.cobSC.forEach(function(c){scM+=c.monto;scD+=c.n_docs;});
+  tx('r-cc-cli',ST.cobCC.length);ge('r-cc-monto').textContent='$'+ccM.toLocaleString('es-CL');tx('r-cc-docs',ccD+' documentos');
+  tx('r-sc-cli',ST.cobSC.length);ge('r-sc-monto').textContent='$'+scM.toLocaleString('es-CL');tx('r-sc-docs',scD+' documentos');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// NAVEGACIÓN
+// ═══════════════════════════════════════════════════════════════
+// Reemplazar ir() para cargar comodatos y consumo al entrar
+var _irOriginal = window.ir || ir;
+
+function ir(v){
+  document.querySelectorAll('.vista').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.nav-btn').forEach(function(el){el.classList.remove('active');});
+  var vistaEl = ge('vista-'+v);
+  var navEl = ge('nav-'+v);
+  if(vistaEl) vistaEl.classList.add('active');
+  if(navEl) navEl.classList.add('active');
+  var m=METAS[v]||{};
+  tx('page-title',m.title||v);
+  tx('page-sub',m.sub||'');
+  ST.vista=v;
+
+  if(v==='clientes') setTimeout(function(){iniciarMapa();if(mapaObj)mapaObj.invalidateSize();actualizarMapa();},300);
+
+  if(v==='comodatos' && !_comodatosCargados){
+    _comodatosCargados=true;
+    cargarComodatos();
+  }
+
+  if(v==='consumo'){
+    var hoy=new Date();
+    var primerDiaMes=new Date(hoy.getFullYear(),hoy.getMonth(),1);
+    if(!ge('consumo-hasta').value) ge('consumo-hasta').value=hoy.toISOString().substring(0,10);
+    if(!ge('consumo-desde').value) ge('consumo-desde').value=primerDiaMes.toISOString().substring(0,10);
+  }
+}
+
+var _comodatosCargados=false;
+
+document.addEventListener('click',function(evt){
+  var sug=ge('consumo-sugerencias');
+  if(sug&&!sug.contains(evt.target)&&evt.target!==ge('consumo-busqueda'))
+    sug.style.display='none';
+});
+
+// ═══════════════════════════════════════════════════════════════
+// COBRANZA
+// ═══════════════════════════════════════════════════════════════
+function fCob(f){
+  ST.cobFilt=f;
+  ['todos','30','60','90'].forEach(function(x){var el=ge('fc-'+x);if(el)el.classList.toggle('on',x===f);});
+  aplCob();
+}
+function fYear(f){
+  yearFilt=f;
+  ['todos','actual','pasado','ant'].forEach(function(x){var el=ge('fy-'+x);if(el)el.classList.toggle('on',x===f);});
+  var s=ge('year-stats');if(s)s.style.display=f==='todos'?'none':'flex';
+  if(f!=='todos')calcYearStats(f);
+  aplCob();
+}
+function aplCob(){
+  ['cc','sc'].forEach(function(t){
+    var src=t==='cc'?ST.cobCC:ST.cobSC;
+    var q=(ge('q-cob-'+t)||{}).value||'';
+    var m2s={'30':'30dias','60':'60dias','90':'90dias'};
+    var d=src.slice();
+    if(ST.cobFilt!=='todos')d=d.filter(function(c){return c.estado_pago===m2s[ST.cobFilt];});
+    if(yearFilt!=='todos')d=d.filter(function(c){return clienteMatchYear(c,yearFilt);});
+    if(q){var ql=q.toLowerCase();d=d.filter(function(c){return c.razon.toLowerCase().includes(ql)||(c.rut||'').toLowerCase().includes(ql);});}
+    var s=sortState[t];
+    d.sort(function(a,b){var va=a[s.col],vb=b[s.col];if(typeof va==='string')return s.dir*va.localeCompare(vb);return s.dir*((va||0)-(vb||0));});
+    if(t==='cc'){ST.cobCCf=d;ST.cobCCp=1;}else{ST.cobSCf=d;ST.cobSCp=1;}
+    renderCob(t);
+  });
+}
+var EST_BADGE={'al_dia':'<span class="badge b-green">Al día</span>','30dias':'<span class="badge b-yellow">+30d</span>','60dias':'<span class="badge b-orange">+60d</span>','90dias':'<span class="badge b-red">+90d ⛔</span>'};
+function renderCob(t){
+  var filt=t==='cc'?ST.cobCCf:ST.cobSCf,pag=t==='cc'?ST.cobCCp:ST.cobSCp;
+  var tb=ge('tbody-cob-'+t),ini=(pag-1)*PP,data=filt.slice(ini,ini+PP);
+  if(!data.length){tb.innerHTML='<tr><td colspan="7"><div class="empty"><div class="empty-title">Sin clientes en este filtro</div></div></td></tr>';}
+  else{
+    tb.innerHTML=data.map(function(c){
+      var tipos={};(c.docs||[]).forEach(function(d){tipos[d.tipo_doc]=true;});
+      var pills=(tipos['33']?'<span class="doc-pill dp-33">F</span>':'')+(tipos['39']?'<span class="doc-pill dp-39">B</span>':'');
+      var urg=t==='sc'?(c.dias>7?'<span class="badge b-red">URGENTE</span>':'<span class="badge b-yellow">Reciente</span>'):(EST_BADGE[c.estado_pago]||'—');
+      return'<tr>'+
+        '<td><div style="font-weight:500">'+e(c.razon)+'</div></td>'+
+        '<td class="mono" style="font-size:11px;color:var(--text3)">'+e(c.rut)+'</td>'+
+        '<td style="text-align:center">'+c.n_docs+' '+pills+'</td>'+
+        '<td style="text-align:right" class="mono"><strong>$'+f(c.monto)+'</strong></td>'+
+        '<td style="text-align:center">'+c.dias+'d</td>'+
+        '<td style="text-align:center">'+urg+'</td>'+
+        '<td style="text-align:center">'+
+          '<button class="act" data-rk="'+e(c.rutKey)+'" data-rt="'+e(c.rut)+'" onclick="verCli(this.dataset.rk,this.dataset.rt)">Ver</button> '+
+          '<button class="act act-p" data-rt="'+e(c.rut)+'" onclick="abrirGestion(this.dataset.rt)">Gestión</button>'+
+        '</td>'+
+      '</tr>';
+    }).join('');
+  }
+  pagInfo('pi-cob-'+t,filt.length,pag,'pp-cob-'+t,'pn-cob-'+t);
+}
+function pCob(t,d){if(t==='cc')ST.cobCCp=Math.max(1,ST.cobCCp+d);else ST.cobSCp=Math.max(1,ST.cobSCp+d);renderCob(t);}
+function doSort(tab,col){
+  var s=sortState[tab];
+  if(s.col===col)s.dir*=-1;else{s.col=col;s.dir=col==='razon'?1:-1;}
+  ['razon','n_docs','monto','dias'].forEach(function(c){var el=ge('th-'+tab+'-'+c);if(el){el.classList.remove('asc','desc');if(c===col)el.classList.add(s.dir===1?'asc':'desc');}});
+  aplCob();
+}
+function getDocYear(doc){if(!doc||!doc.fecha)return 0;return parseInt(String(doc.fecha).substring(0,4));}
+function clienteMatchYear(c,f){
+  if(f==='todos')return true;
+  var anio=new Date().getFullYear();
+  var docs=c.docs||[];
+  if(!docs.length)return false;
+  return docs.some(function(doc){
+    var y=getDocYear(doc);
+    if(f==='actual')return y===anio;
+    if(f==='pasado')return y===anio-1;
+    if(f==='ant')return y<anio-1;
+    return true;
+  });
+}
+function calcYearStats(f){
+  var anio=new Date().getFullYear();
+  var todos=ST.cobCC.concat(ST.cobSC);
+  var matched=todos.filter(function(c){return clienteMatchYear(c,f);});
+  var totalM=0,totalD=0;
+  matched.forEach(function(c){(c.docs||[]).forEach(function(doc){
+    var y=getDocYear(doc);
+    var ok=(f==='actual'&&y===anio)||(f==='pasado'&&y===anio-1)||(f==='ant'&&y<anio-1);
+    if(ok){totalM+=parseInt(doc.total||0);totalD++;}
+  });});
+  var labels={actual:anio+' (actual)',pasado:(anio-1)+' (anterior)',ant:'Anteriores a '+(anio-1)};
+  tx('ys-label',labels[f]||f);tx('ys-cli',matched.length);tx('ys-docs',totalD);
+  ge('ys-monto').textContent='$'+totalM.toLocaleString('es-CL');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// CLIENTES
+// ═══════════════════════════════════════════════════════════════
+function normCom(s){if(!s)return'';return s.trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ');}
+function filtrarYear(f){
+  cliYearFilt=f;
+  ['todos','mes','mesant','2026','2025','ant'].forEach(function(x){var el=ge('yr-'+x);if(el)el.classList.toggle('on',x===f);});
+  aplCli();actualizarMapa();
+}
+function sortCli(col){
+  if(cliSortCol===col)cliSortDir*=-1;else{cliSortCol=col;cliSortDir=(col==='razon'?1:-1);}
+  ['cc','sc'].forEach(function(t){['razon','dias'].forEach(function(c){var el=ge('sth-'+t+'-'+c);if(el){el.classList.remove('asc','desc');if(c===col)el.classList.add(cliSortDir===1?'asc':'desc');}});});
+  aplCli();
+}
+function cliMatchYear(c,f){
+  if(f==='todos')return true;
+  var u=c.ultima?new Date(c.ultima):null;if(!u||isNaN(u))return false;
+  var y=u.getFullYear(),m=u.getMonth(),now=new Date(),ya=now.getFullYear(),ma=now.getMonth();
+  if(f==='mes')return y===ya&&m===ma;
+  if(f==='mesant')return(y===ya&&m===ma-1)||(ma===0&&y===ya-1&&m===11);
+  if(f==='2026')return y===2026;if(f==='2025')return y===2025;if(f==='ant')return y<2025;
+  return true;
+}
+function aplCli(){
+  ['cc','sc'].forEach(function(t){
+    var src=t==='cc'?ST.cliCC:ST.cliSC;
+    var q=((ge('q-cli-'+t)||{}).value||'').toLowerCase();
+    var comFilt=normCom((ge('filt-comuna-'+t)||{}).value||'');
+    var d=src.filter(function(c){return cliMatchYear(c,cliYearFilt);});
+    if(comFilt)d=d.filter(function(c){return normCom(c.comuna)===comFilt;});
+    if(q)d=d.filter(function(c){return c.razon.toLowerCase().includes(q)||(c.rut||'').toLowerCase().includes(q)||(c.comuna||'').toLowerCase().includes(q)||(c.direccion||'').toLowerCase().includes(q);});
+    d.sort(function(a,b){
+      var va=a[cliSortCol],vb=b[cliSortCol];
+      if(va===null||va===undefined)return 1;if(vb===null||vb===undefined)return-1;
+      if(typeof va==='string')return cliSortDir*va.localeCompare(vb);
+      return cliSortDir*(va-vb);
+    });
+    if(t==='cc'){ST.cliCCf=d;ST.cliCCp=1;}else{ST.cliSCf=d;ST.cliSCp=1;}
+    renderCli(t);
+  });
+  var todos=ST.cliCC.concat(ST.cliSC).filter(function(c){return cliMatchYear(c,cliYearFilt);});
+  var nvsTot=0,coords=0,freqs=[];
+  todos.forEach(function(c){nvsTot+=c.total_nvs||0;if(c.lat&&c.lng)coords++;if(c.frecuencia_dias)freqs.push(c.frecuencia_dias);});
+  tx('ysc-total',todos.length);tx('ysc-nvs',nvsTot);tx('ysc-coords',coords);
+  var avg=freqs.length?Math.round(freqs.reduce(function(a,b){return a+b;},0)/freqs.length):null;
+  tx('ysc-freq',avg?avg+'d':'—');
+  poblarFiltrosComunas();
+  if(mapaInited)actualizarMapa();
+}
+function poblarFiltrosComunas(){
+  ['cc','sc'].forEach(function(t){
+    var el=ge('filt-comuna-'+t);if(!el)return;
+    var src=t==='cc'?ST.cliCC:ST.cliSC;
+    var cm={};
+    src.filter(function(c){return cliMatchYear(c,cliYearFilt);}).forEach(function(c){if(c.comuna){var n=normCom(c.comuna);if(!cm[n])cm[n]=c.comuna;}});
+    var lista=Object.keys(cm).sort();
+    var va=normCom(el.value);
+    el.innerHTML='<option value="">Todas las comunas ('+lista.length+')</option>';
+    lista.forEach(function(n){el.innerHTML+='<option value="'+n+'">'+cm[n]+'</option>';});
+    if(va&&cm[va])el.value=va;
+  });
+}
+function renderCli(t){
+  var filt=t==='cc'?ST.cliCCf:ST.cliSCf,pag=t==='cc'?ST.cliCCp:ST.cliSCp;
+  var tb=ge('tbody-cli-'+t),ini=(pag-1)*PP,data=filt.slice(ini,ini+PP);
+  if(!data.length){
+    tb.innerHTML='<tr><td colspan="'+(t==='cc'?7:8)+'"><div class="empty"><div class="empty-title">Sin resultados</div></div></td></tr>';
+    pagInfo('pi-cli-'+t,0,1,null,null);return;
+  }
+  var sel=seleccionados[t];
+  if(t==='cc'){
+    tb.innerHTML=data.map(function(c){
+      var chk=sel[c.rutKey]?'checked':'';
+      var de=(c.dias!==null&&!isNaN(c.dias))?(c.dias>30?'<span class="badge b-red">'+c.dias+'d</span>':c.dias>15?'<span class="badge b-yellow">'+c.dias+'d</span>':'<span style="color:var(--green);font-size:11px">'+c.dias+'d</span>'):'—';
+      var ultNV=c.ultima?String(c.ultima).substring(0,10):'—';
+      return'<tr>'+
+        '<td class="th-check"><input type="checkbox" class="row-check" '+chk+' onchange="toggleSel(\'cc\',\''+e(c.rutKey)+'\',this.checked)"></td>'+
+        '<td class="cli-addr"><div class="cli-dir-text" title="'+e(c.direccion||'')+'">'+e(c.direccion||'Sin dirección')+'</div><div class="cli-comuna-text">'+e(c.comuna||'—')+'</div></td>'+
+        '<td><div style="font-weight:500">'+e(c.razon)+'</div><div class="mono" style="font-size:10px;color:var(--text3)">'+e(c.rut)+'</div></td>'+
+        '<td style="text-align:center;font-size:11px">'+e(ultNV)+'</td>'+
+        '<td style="text-align:center">'+de+'</td>'+
+        '<td style="text-align:center">'+(c.frecuencia_dias?'<span style="font-family:JetBrains Mono,monospace;font-size:12px;font-weight:600;color:var(--accent)">'+c.frecuencia_dias+'d</span>':'<span style="color:var(--text3);font-size:11px">—</span>')+'</td>'+
+        '<td>'+renderMiniNVs(c.historial_4)+'</td>'+
+        '<td>'+renderMiniProds(c.top_productos)+'</td>'+
+        '<td style="text-align:center">'+
+          '<button class="act" data-rk="'+e(c.rutKey)+'" data-rt="'+e(c.rut)+'" onclick="verCli(this.dataset.rk,this.dataset.rt)">Ver</button> '+
+          (c.lat&&c.lng?'<button class="act" onclick="centrarMapa('+c.lat+','+c.lng+',\''+e(c.razon)+'\')">📍</button> ':'')+
+          '<button class="act act-p" data-rt="'+e(c.rut)+'" onclick="abrirGestion(this.dataset.rt)">Gestión</button>'+
+        '</td>'+
+      '</tr>';
+    }).join('');
+  }else{
+    tb.innerHTML=data.map(function(c){
+      var chk=sel[c.rutKey]?'checked':'';
+      var de=(c.dias!==null&&!isNaN(c.dias))?(c.dias>60?'<span class="badge b-red">'+c.dias+'d</span>':c.dias>30?'<span class="badge b-yellow">'+c.dias+'d</span>':'<span style="font-size:11px;color:var(--text2)">'+c.dias+'d</span>'):'—';
+      var deu=c.tiene_deuda?'<span class="badge b-red">$'+f(c.monto_deuda)+'</span>':'<span class="badge b-green">Al día</span>';
+      var ultNV=c.ultima?String(c.ultima).substring(0,10):'—';
+      return'<tr>'+
+        '<td class="th-check"><input type="checkbox" class="row-check" '+chk+' onchange="toggleSel(\'sc\',\''+e(c.rutKey)+'\',this.checked)"></td>'+
+        '<td class="cli-addr"><div class="cli-dir-text" title="'+e(c.direccion||'')+'">'+e(c.direccion||'Sin dirección')+'</div><div class="cli-comuna-text">'+e(c.comuna||'—')+'</div></td>'+
+        '<td><div style="font-weight:500">'+e(c.razon)+'</div><div class="mono" style="font-size:10px;color:var(--text3)">'+e(c.rut)+'</div></td>'+
+        '<td style="text-align:center;font-size:11px">'+e(ultNV)+'</td>'+
+        '<td style="text-align:center">'+de+'</td>'+
+        '<td style="text-align:center">'+(c.frecuencia_dias?'<span style="font-family:JetBrains Mono,monospace;font-size:12px;font-weight:600;color:var(--accent)">'+c.frecuencia_dias+'d</span>':'<span style="color:var(--text3);font-size:11px">—</span>')+'</td>'+
+        '<td>'+renderMiniNVs(c.historial_4)+'</td>'+
+        '<td>'+renderMiniProds(c.top_productos)+'</td>'+
+        '<td style="text-align:center">'+deu+'</td>'+
+        '<td style="text-align:center">'+
+          '<button class="act" data-rk="'+e(c.rutKey)+'" data-rt="'+e(c.rut)+'" onclick="verCli(this.dataset.rk,this.dataset.rt)">Ver</button> '+
+          (c.lat&&c.lng?'<button class="act" onclick="centrarMapa('+c.lat+','+c.lng+',\''+e(c.razon)+'\')">📍</button> ':'')+
+          '<button class="act act-p" data-rt="'+e(c.rut)+'" onclick="abrirGestion(this.dataset.rt)">Gestión</button>'+
+        '</td>'+
+      '</tr>';
+    }).join('');
+  }
+  pagInfo('pi-cli-'+t,filt.length,pag,null,null);
+  actualizarCheckBar(t);
+}
+function renderMiniNVs(hist){
+  if(!hist||!hist.length)return'<span style="color:var(--text3);font-size:11px">—</span>';
+  return hist.slice(0,2).map(function(nv){
+    return'<div style="font-size:10px;color:var(--text3)">'+
+      e(nv.fecha?String(nv.fecha).substring(0,10):'')+
+      '<span style="color:var(--text);margin-left:4px;font-family:JetBrains Mono,monospace">$'+f(nv.total||nv.total_nv||0)+'</span></div>';
+  }).join('');
+}
+function renderMiniProds(prods){
+  if(!prods||!prods.length)return'<span style="color:var(--text3);font-size:11px">—</span>';
+  return prods.slice(0,2).map(function(p){
+    var dd=(p.desc||'').replace('BOTELLON AGUA PURIFICADA X 20 LTRS','Botellón 20L').replace('(ADICIONAL AL PLAN)','(+)');
+    return'<span class="prod-mini">'+e(dd.substring(0,22))+(p.qty?' ×'+p.qty:'')+'</span>';
+  }).join('');
+}
+function pCli(t,d){if(t==='cc')ST.cliCCp=Math.max(1,ST.cliCCp+d);else ST.cliSCp=Math.max(1,ST.cliSCp+d);renderCli(t);}
+
+// ═══════════════════════════════════════════════════════════════
+// SELECCIÓN MASIVA
+// ═══════════════════════════════════════════════════════════════
+function toggleSel(t,rk,checked){if(checked)seleccionados[t][rk]=true;else delete seleccionados[t][rk];actualizarCheckBar(t);}
+function selTodos(t,checked){
+  seleccionados[t]={};
+  var filt=t==='cc'?ST.cliCCf:ST.cliSCf;
+  if(checked)filt.forEach(function(c){seleccionados[t][c.rutKey]=true;});
+  document.querySelectorAll('#tbody-cli-'+t+' .row-check').forEach(function(cb){cb.checked=checked;});
+  actualizarCheckBar(t);
+}
+function limpiarSeleccion(t){
+  seleccionados[t]={};
+  var ca=ge('chk-all-'+t);if(ca)ca.checked=false;
+  document.querySelectorAll('#tbody-cli-'+t+' .row-check').forEach(function(cb){cb.checked=false;});
+  actualizarCheckBar(t);
+}
+function actualizarCheckBar(t){
+  var n=Object.keys(seleccionados[t]).length;
+  var bar=ge('check-bar-'+t);if(bar)bar.classList.toggle('visible',n>0);
+  var cnt=ge('check-count-'+t);if(cnt)cnt.textContent=n+' seleccionado'+(n!==1?'s':'');
+}
+function emailMasivo(t){
+  var rks=Object.keys(seleccionados[t]);
+  if(!rks.length){alert('Selecciona al menos un cliente');return;}
+  var src=t==='cc'?ST.cliCC:ST.cliSC;
+  var mapaC={};src.forEach(function(c){mapaC[c.rutKey]=c;});
+  var conEmail=rks.filter(function(rk){return mapaC[rk]&&mapaC[rk].email;});
+  var sinEmail=rks.length-conEmail.length;
+  var msg='¿Enviar email a '+conEmail.length+' cliente(s)?';
+  if(sinEmail>0)msg+='\n⚠️ '+sinEmail+' sin email serán omitidos.';
+  if(!confirm(msg))return;
+  loader('Enviando '+conEmail.length+' emails...');
+  var ruts=conEmail.map(function(rk){return mapaC[rk].rut;});
+  google.script.run
+    .withSuccessHandler(function(r){loaderOff();alert(r.success?'✅ '+r.message:'❌ '+r.message);limpiarSeleccion(t);})
+    .withFailureHandler(function(e){loaderOff();alert('❌ Error: '+(e.message||'desconocido'));})
+    .enviarEmailsMasivo(ruts);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// MAPA
+// ═══════════════════════════════════════════════════════════════
+function iniciarMapa(){
+  if(mapaInited)return;
+  if(typeof L==='undefined'||!ge('mapa-clientes'))return;
+  ge('mapa-clientes').innerHTML='';
+  mapaObj=L.map('mapa-clientes',{zoomControl:true}).setView([-33.45,-70.65],11);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap',maxZoom:19}).addTo(mapaObj);
+  mapaInited=true;
+}
+function toggleMapaExpandido(){
+  var wrap=ge('mapa-wrap'),overlay=ge('overlay-expand'),btn=ge('mapa-expand-btn');
+  mapaExpandido=!mapaExpandido;
+  wrap.classList.toggle('expandido',mapaExpandido);overlay.classList.toggle('visible',mapaExpandido);
+  btn.textContent=mapaExpandido?'✕':'⤢';
+  setTimeout(function(){if(mapaObj)mapaObj.invalidateSize();},350);
+}
+function actualizarMapa(){
+  if(!mapaInited){iniciarMapa();if(!mapaInited)return;}
+  mapaMarkers.forEach(function(m){mapaObj.removeLayer(m);});mapaMarkers=[];
+  var src=ST.cliTab==='cc'?ST.cliCCf:ST.cliSCf;
+  var conCoords=src.filter(function(c){return c.lat&&c.lng;});
+  tx('mapa-contador',conCoords.length+' en mapa');
+  var bounds=[];
+  conCoords.forEach(function(c){
+    var color=c.tiene_deuda?'#dc2626':(c.dias||0)>30?'#f59e0b':'#059669';
+    var size=c.tiene_deuda?12:10;
+    var ico=L.divIcon({className:'',html:'<svg width="'+(size+4)+'" height="'+(size+4)+'"><circle cx="'+(size/2+2)+'" cy="'+(size/2+2)+'" r="'+(size/2)+'" fill="'+color+'" stroke="white" stroke-width="2"/></svg>',iconSize:[size+4,size+4],iconAnchor:[size/2+2,size/2+2]});
+    var mk=L.marker([c.lat,c.lng],{icon:ico,title:c.razon});
+    var dc2=c.dias>30?'#b91c1c':c.dias>15?'#b45309':'#046f47';
+    var popup='<div style="font-family:sans-serif;font-size:12px;min-width:190px">'+
+      '<div style="font-weight:700;margin-bottom:4px">'+e(c.razon)+'</div>'+
+      '<div style="color:#3a6080;margin-bottom:2px">📍 '+e(c.direccion||'Sin dirección')+'</div>'+
+      '<div style="color:#3a6080;margin-bottom:6px;font-size:11px;text-transform:uppercase;font-weight:600">🏘️ '+e(c.comuna||'')+'</div>'+
+      '<div style="font-size:11px">Última NV: <strong>'+e(c.ultima?String(c.ultima).substring(0,10):'—')+'</strong></div>'+
+      (c.dias!==null?'<div style="font-size:11px">Sin compra: <strong style="color:'+dc2+'">'+c.dias+'d</strong></div>':'')+
+      (c.tiene_deuda?'<div style="font-size:11px;color:#dc2626;font-weight:700;margin-top:4px">⚠️ Deuda: $'+f(c.monto_deuda)+'</div>':'')+
+      '<div style="margin-top:8px"><button onclick="verCli(\''+e(c.rutKey)+'\',\''+e(c.rut)+'\')" style="background:#006fb3;color:white;border:none;border-radius:5px;padding:4px 10px;font-size:10px;cursor:pointer;font-weight:700">Ver ficha</button></div></div>';
+    mk.bindPopup(popup,{maxWidth:230});mk.addTo(mapaObj);mapaMarkers.push(mk);bounds.push([c.lat,c.lng]);
+  });
+  if(bounds.length>0)mapaObj.fitBounds(bounds,{padding:[30,30],maxZoom:14});
+}
+function centrarMapa(lat,lng,nombre){if(!mapaInited)iniciarMapa();ir('clientes');setTimeout(function(){mapaObj.setView([lat,lng],16);mapaMarkers.forEach(function(mk){if(mk.options.title===nombre)mk.openPopup();});},400);}
+function buscarEnMapa(q){
+  if(!q||!mapaObj)return;
+  var ql=q.toLowerCase(),enc=null;
+  var src=ST.cliTab==='cc'?ST.cliCCf:ST.cliSCf;
+  src.forEach(function(c){if(!enc&&c.lat&&c.lng&&(c.razon.toLowerCase().includes(ql)||(c.rut||'').toLowerCase().includes(ql)))enc=c;});
+  if(enc){mapaObj.setView([enc.lat,enc.lng],16);mapaMarkers.forEach(function(mk){if(mk.options.title===enc.razon)mk.openPopup();});}
+}
+function cargarComunasGeoJSON(cb){
+  if(comunasData){cb(comunasData);return;}
+  fetch('https://raw.githubusercontent.com/caracolazulado/comunas-geojson/main/comunas_rm.geojson')
+    .then(function(r){return r.json();}).then(function(d){comunasData=d;cb(d);})
+    .catch(function(){fetch('https://raw.githubusercontent.com/roberveral/d3-chile/master/topojson/rm.geojson').then(function(r){return r.json();}).then(function(d){comunasData=d;cb(d);}).catch(function(){});});
+}
+function toggleComunas(on){
+  if(!mapaInited)return;
+  if(on){cargarComunasGeoJSON(function(data){if(comunasLayer)mapaObj.removeLayer(comunasLayer);comunasLayer=L.geoJSON(data,{style:{fillColor:'#006fb3',fillOpacity:0.06,color:'#006fb3',weight:1.5,opacity:0.5},onEachFeature:function(ft,layer){var n=ft.properties.Comuna||ft.properties.NOM_COM||ft.properties.name||'';if(n)layer.bindTooltip(n,{permanent:false,direction:'center'});}}).addTo(mapaObj);});}
+  else{if(comunasLayer){mapaObj.removeLayer(comunasLayer);comunasLayer=null;}}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// FACTURACIÓN / CONTRATOS
+// ═══════════════════════════════════════════════════════════════
+function renderCont(){
+  var q=(ge('q-cont')||{}).value||'';
+  ST.contF=q?ST.contD.filter(function(c){var ql=q.toLowerCase();return c.razon.toLowerCase().includes(ql)||c.rut.toLowerCase().includes(ql)||c.titulo.toLowerCase().includes(ql);}):ST.contD;
+  var tb=ge('tbody-cont'),ini=(ST.contP-1)*PP,data=ST.contF.slice(ini,ini+PP);
+  if(!data.length){tb.innerHTML='<tr><td colspan="5"><div class="empty"><div class="empty-title">Sin resultados</div></div></td></tr>';pagInfo('pi-cont',0,1,null,null);return;}
+  tb.innerHTML=data.map(function(c){
+    return'<tr>'+
+      '<td><div style="font-weight:500">'+e(c.razon)+'</div><div class="mono" style="font-size:10px;color:var(--text3)">'+e(c.rut)+'</div></td>'+
+      '<td class="mono" style="font-size:12px">'+e(c.num)+'</td>'+
+      '<td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">'+e(c.titulo)+'</td>'+
+      '<td style="text-align:center"><span class="badge b-blue">'+e(c.detalle)+'</span></td>'+
+      '<td style="text-align:center;font-size:11px;color:var(--text2)">'+e(c.fact)+'</td>'+
+    '</tr>';
+  }).join('');
+  pagInfo('pi-cont',ST.contF.length,ST.contP,null,null);
+}
+function pCont(d){ST.contP=Math.max(1,ST.contP+d);renderCont();}
+
+// ═══════════════════════════════════════════════════════════════
+// INACTIVOS
+// ═══════════════════════════════════════════════════════════════
+function renderInac(){
+  var q=((ge('q-inac')||{}).value||'').toLowerCase();
+  inacF=q?inacD.filter(function(c){return(c.razon_social||'').toLowerCase().includes(q)||(c.rut||'').toLowerCase().includes(q);}):inacD;
+  var tb=ge('tbody-inac'),ini=(inacP-1)*PP,data=inacF.slice(ini,ini+PP);
+  if(!data.length){tb.innerHTML='<tr><td colspan="6"><div class="empty"><div class="empty-title">Sin clientes inactivos</div></div></td></tr>';pagInfo('pi-inac',0,1,null,null);return;}
+  tb.innerHTML=data.map(function(c){
+    var db=c.dias_sin_nv>90?'b-red':c.dias_sin_nv>60?'b-orange':'b-yellow';
+    return'<tr>'+
+      '<td><div style="font-weight:500">'+e(c.razon_social||'—')+'</div></td>'+
+      '<td class="mono" style="font-size:11px;color:var(--text3)">'+e(c.rut||'')+'</td>'+
+      '<td style="text-align:center"><span class="badge '+db+'">'+e(String(c.dias_sin_nv||0))+'d</span></td>'+
+      '<td style="text-align:center;font-size:11px">'+e(c.ultima_nv_fecha?String(c.ultima_nv_fecha).substring(0,10):'—')+'</td>'+
+      '<td style="text-align:center;font-size:11px">'+e(String(c.total_nvs||0))+'</td>'+
+      '<td style="text-align:center">'+
+        '<button class="act" data-rk="'+e((c.rut||'').replace(/-/g,'_'))+'" data-rt="'+e(c.rut||'')+'" onclick="verCli(this.dataset.rk,this.dataset.rt)">Ver</button> '+
+        '<button class="act act-p" data-rt="'+e(c.rut||'')+'" onclick="abrirGestion(this.dataset.rt)">Gestión</button>'+
+      '</td>'+
+    '</tr>';
+  }).join('');
+  pagInfo('pi-inac',inacF.length,inacP,null,null);
+}
+function pInac(d){inacP=Math.max(1,inacP+d);renderInac();}
+
+// ═══════════════════════════════════════════════════════════════
+// FICHA CLIENTE — directo a Supabase
+// ═══════════════════════════════════════════════════════════════
+function verCli(rutKey,rut){
+  ST.rutModal={rutKey:rutKey,rut:rut};
+  ge('modal-ol').style.display='flex';
+  tx('modal-title','Cargando...');
+  ge('modal-body').innerHTML='<div class="empty"><div class="empty-title">Cargando...</div></div>';
+  ge('modal-ftr').innerHTML='<button class="btn btn-ghost" onclick="cM()">Cerrar</button>';
+  var enc=encodeURIComponent(rut);
+  Promise.all([
+    sbFetch('clientes','rut=eq.'+enc+'&limit=1'),
+    sbFetch('contratos','rut_cliente=eq.'+enc+'&estado=eq.ACTIVO&limit=5'),
+    sbFetch('contactos','rut_cliente=eq.'+enc+'&order=es_cobranza.desc'),
+    sbFetch('v_resumen_cobranza','rut=eq.'+enc+'&limit=1'),
+    sbFetch('notas_venta','rut_cliente=eq.'+enc+'&select=numero_nv,folio,fecha,total_nv,cantidad&order=fecha.desc&limit=8'),
+    sbFetch('gestiones_crm','rut_cliente=eq.'+enc+'&order=fecha.desc&limit=20')
+  ]).then(function(res){
+    var datos=res[0][0]||{};
+    var contratos=res[1]||[];
+    var contactos=res[2]||[];
+    var resumen=res[3][0]||{};
+    var nvs=res[4]||[];
+    var gestiones=res[5]||[];
+    renderFichaCliente(rut,rutKey,datos,contratos,contactos,resumen,nvs,gestiones);
+  }).catch(function(err){
+    ge('modal-body').innerHTML='<div class="empty"><div class="empty-title">Error al cargar: '+err.message+'</div></div>';
+  });
+}
+
+function renderFichaCliente(rut,rutKey,d,contratos,contactos,resumen,nvs,gestiones){
+  tx('modal-title',d.razon_social||rut);
+  var ep=resumen.estado_pago||'al_dia';
+  var dc=ep==='90dias'?'dc-r':ep==='60dias'?'dc-o':ep==='30dias'?'dc-y':'dc-g';
+  var mc=ep==='90dias'?'var(--red)':ep==='60dias'?'var(--orange)':ep==='30dias'?'var(--yellow)':'var(--green)';
+  var monto=parseInt(resumen.monto_total_deuda||0);
+  var cont=contratos[0]||{};
+  var tieneContrato=cont.estado==='ACTIVO'||d.contrato_activo||d.tiene_contrato||false;
+  var h='';
+
+  h+='<div class="sec">Datos de contacto</div><div class="ficha-grid">';
+  h+=fi('RUT',rut);h+=fi('Razón social',d.razon_social);
+  h+=fi('📧 Email',d.email||d.email_cobranza||'Sin email');
+  h+=fi('📞 Teléfono',d.telefono||'Sin teléfono');
+  h+=fi('💬 WhatsApp',d.whatsapp||'Sin WhatsApp');
+  h+=fi('Giro',d.giro||'—');
+  h+='</div><div class="ficha-grid" style="margin-top:8px">';
+  h+=fi('📍 Dirección',d.direccion||'Sin dirección');
+  h+=fi('🏘️ Comuna',d.comuna||'—');
+  h+=fi('Vendedor',d.vendedor||'—');
+  h+=fi('Última actividad',resumen.ultima_sync?String(resumen.ultima_sync).substring(0,10):'—');
+  h+='</div>';
+
+  // Últimas NVs
+  if(nvs.length){
+    h+='<div class="nvs-hist"><div class="nvs-title">Últimas '+nvs.length+' notas de venta</div>';
+    nvs.forEach(function(nv){
+      h+='<div class="nv-row"><span class="nv-folio">#'+e(String(nv.folio||nv.numero_nv||''))+'</span><span class="nv-fecha">'+e(nv.fecha?String(nv.fecha).substring(0,10):'')+'</span><span class="nv-qty">'+(nv.cantidad||0)+'u</span><span class="nv-monto">$'+f(nv.total_nv)+'</span></div>';
+    });
+    h+='</div>';
+  }
+
+  // Frecuencia y productos desde ST
+  var actCli=null;
+  ST.cliCC.concat(ST.cliSC).forEach(function(c){if(c.rut===rut)actCli=c;});
+  if(actCli&&(actCli.frecuencia_dias||actCli.total_nvs)){
+    h+='<div class="freq-card"><div>';
+    h+='<div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Frecuencia de compra</div>';
+    h+='<div class="freq-big">'+(actCli.frecuencia_dias?actCli.frecuencia_dias+'d':'—')+'</div>';
+    h+='<div style="font-size:11px;color:var(--text3)">entre pedidos · '+(actCli.total_nvs||0)+' NVs totales</div>';
+    h+='</div><div style="flex:1">';
+    var tp=actCli.top_productos||[];
+    if(tp.length){
+      h+='<div style="font-size:10px;font-weight:800;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px">Productos habituales</div>';
+      h+='<div class="prod-chips">';
+      tp.forEach(function(p){
+        var dd=(p.desc||'').replace('BOTELLON AGUA PURIFICADA X 20 LTRS','Botellón 20L').replace('(ADICIONAL AL PLAN)','(+)');
+        h+='<span class="prod-chip">'+e(dd.substring(0,35))+(p.qty?' ×'+p.qty:'')+'</span>';
+      });
+      h+='</div>';
+    }
+    h+='</div></div>';
+  }
+
+  // Estado de cuenta
+  h+='<div class="sec">Estado de cuenta</div>';
+  if(monto>0){
+    // Parsear documentos desde resumen
+    var docs=[];
+    try{docs=typeof resumen.documentos==='string'?JSON.parse(resumen.documentos):(resumen.documentos||[]);}catch(ex){}
+    h+='<div class="deuda-card '+dc+'"><div><div class="deuda-monto" style="color:'+mc+'">$'+f(monto)+'</div><div style="font-size:11px;color:var(--text2);margin-top:3px">'+(resumen.n_documentos||0)+' docs · '+(resumen.dias_mayor_atraso||0)+'d máx</div></div><span class="badge '+(ep==='90dias'?'b-red':ep==='60dias'?'b-orange':ep==='30dias'?'b-yellow':'b-green')+'">'+ep+'</span></div>';
+    if(docs.length){
+      h+='<table class="docs-table"><thead><tr><th>Tipo</th><th>N° Doc</th><th>Fecha</th><th style="text-align:right">Total</th><th style="text-align:center">Días</th></tr></thead><tbody>';
+      docs.sort(function(a,b){return new Date(a.fecha)-new Date(b.fecha);}).forEach(function(doc){
+        var tl=doc.tipo_doc==='33'?'<span class="doc-pill dp-33">Factura</span>':doc.tipo_doc==='39'?'<span class="doc-pill dp-39">Boleta</span>':'Doc '+doc.tipo_doc;
+        h+='<tr><td>'+tl+'</td><td class="mono">'+e(String(doc.n_doc||''))+'</td><td style="font-size:11px;color:var(--text2)">'+e(doc.fecha||'')+'</td><td style="text-align:right" class="mono"><strong>$'+f(doc.total)+'</strong></td><td style="text-align:center"><span class="badge '+(doc.dias_atraso>90?'b-red':doc.dias_atraso>60?'b-orange':doc.dias_atraso>30?'b-yellow':'b-green')+'">'+e(String(doc.dias_atraso||0))+'d</span></td></tr>';
+      });
+      h+='</tbody></table>';
+    }
+    h+='<div class="pago-section"><div class="pago-title">💳 Instrucciones de pago</div>';
+    if(!tieneContrato){h+='<div class="pago-item"><span>🔗</span><div><div style="margin-bottom:6px">Puede pagar en línea con tarjeta:</div><a class="pago-link" href="https://www.webpay.cl/company/32131" target="_blank">Pagar con Webpay</a><div class="pago-aviso">⚠️ Ingrese el monto a pagar manualmente. Indique el N° de documento.</div></div></div>';}
+    h+='<div class="pago-item"><span>🏦</span><div><strong>Transferencia bancaria:</strong><br>Banco BCI · Cuenta corriente N° 29442141<br>RUT: 99.536.200-7 · Juan y Sergio Vásquez S.A.</div></div></div>';
+  }else{
+    h+='<div class="deuda-card dc-g"><div><div class="deuda-monto" style="color:var(--green)">$0</div><div style="font-size:11px;color:var(--text2);margin-top:3px">Sin deuda pendiente</div></div><span class="badge b-green">Al día ✓</span></div>';
+  }
+
+  // Contrato
+  if(cont.num_contrato){
+    h+='<div class="sec">Contrato</div><div class="ficha-grid">';
+    h+=fi('N° Contrato',cont.num_contrato)+fi('Plan',cont.titulo)+fi('Tipo fact.',cont.tipo_fact)+fi('Estado',cont.estado==='ACTIVO'?'✅ ACTIVO':'❌ INACTIVO');
+    h+='</div>';
+  }
+
+  // Contactos
+  if(contactos.length){
+    h+='<div class="sec">Contactos ('+contactos.length+')</div>';
+    contactos.forEach(function(cto){
+      var ini=(cto.nombre||'?').split(' ').slice(0,2).map(function(p){return p[0]||'';}).join('').toUpperCase();
+      h+='<div class="cto-item"><div class="cto-av">'+e(ini)+'</div><div class="cto-info"><div class="cto-name">'+e(cto.nombre||'—')+'</div><div class="cto-email">'+(cto.cargo?e(cto.cargo)+' · ':'')+e(cto.email||'Sin email')+'</div></div>'+(cto.es_cobranza?'<span class="cto-cob">COBRANZA</span>':'')+'</div>';
+    });
+  }
+
+  // Historial gestiones
+  h+='<div class="sec">Historial de gestión ('+gestiones.length+')</div>';
+  if(!gestiones.length){h+='<div style="font-size:12px;color:var(--text3);padding:8px">Sin gestiones registradas</div>';}
+  else{
+    gestiones.slice(0,10).forEach(function(g){
+      var tc=g.tipo==='email'?'ht-email':g.tipo==='llamada'?'ht-llamada':g.tipo==='whatsapp'?'ht-whatsapp':'ht-comentario';
+      var icon=g.tipo==='email'?'📧':g.tipo==='llamada'?'📞':g.tipo==='whatsapp'?'💬':'📝';
+      h+='<div class="hist-item"><div class="hist-header"><span class="hist-tipo '+tc+'">'+icon+' '+e(g.tipo||'')+'</span><span class="hist-fecha">'+e(g.fecha_fmt||String(g.fecha||'').substring(0,16))+'</span>'+(g.resultado?'<span class="badge b-gray">'+e(g.resultado)+'</span>':'')+'</div><div class="hist-detalle">'+e(g.detalle||'')+'</div></div>';
+    });
+  }
+
+  ge('modal-body').innerHTML=h;
+  ge('modal-ftr').innerHTML=
+    '<button class="btn btn-ghost" onclick="cM()">Cerrar</button>'+
+    '<button class="btn btn-ghost" id="ftr-gestion">📋 Registrar gestión</button>'+
+    (monto>0?'<button class="btn btn-primary" id="ftr-email">📧 Enviar estado de cuenta</button>':'');
+  var fg=ge('ftr-gestion');if(fg)fg.onclick=function(){abrirGestion(rut);};
+  var fe=ge('ftr-email');if(fe)fe.onclick=function(){enviarEmail(rut);};
+}
+
+// ═══════════════════════════════════════════════════════════════
+// GESTIÓN — usa GAS (necesita GmailApp)
+// ═══════════════════════════════════════════════════════════════
+var _gRut=null;
+function abrirGestion(rut){_gRut=rut;ge('g-detalle').value='';ge('gestion-ol').style.display='flex';}
+function cG(){ge('gestion-ol').style.display='none';}
+function guardarGestion(){
+  var tipo=ge('g-tipo').value,detalle=ge('g-detalle').value.trim(),res=ge('g-resultado').value;
+  if(!detalle){alert('Ingresa el detalle');return;}
+  cG();loader('Guardando...');
+  google.script.run
+    .withSuccessHandler(function(r){
+      loaderOff();
+      if(r.success&&ST.rutModal)verCli(ST.rutModal.rutKey,ST.rutModal.rut);
+    })
+    .withFailureHandler(function(){loaderOff();})
+    .registrarGestionManual(_gRut,tipo,detalle,res);
+}
+function enviarEmail(rut){
+  if(!confirm('¿Enviar estado de cuenta?\n⚠️ Verifica que el email del cliente sea correcto.'))return;
+  loader('Enviando...');
+  google.script.run
+    .withSuccessHandler(function(r){loaderOff();alert(r.success?'✅ '+r.message:'❌ '+r.message);})
+    .withFailureHandler(function(){loaderOff();alert('❌ Error al enviar');})
+    .enviarEmailManual(rut);
+}
+function syncManual(){
+  if(!confirm('¿Sincronizar cobranza con Softnet ahora? (~1 min)'))return;
+  loader('Sincronizando con Softnet...');
+  google.script.run
+    .withSuccessHandler(function(r){
+      loaderOff();
+      alert(r&&r.message?'✅ '+r.message:'✅ Sincronizado');
+      cargarTodo(); // recargar datos
+    })
+    .withFailureHandler(function(e){loaderOff();alert('❌ Error: '+(e.message||'desconocido'));})
+    .sincronizarCobranza();
+}
+function cM(){ge('modal-ol').style.display='none';ST.rutModal=null;}
+// ═══════════════════════════════════════════════════════════════
+// INFORMES — COMODATOS
+// ═══════════════════════════════════════════════════════════════
+var comodatosD=[],comodatosF=[],comodatosP=1;
+var comodatosExpanded={};
+var comodatosDetalle={};
+var LOGO_URL='https://drive.google.com/uc?export=view&id=1Xta1BlPHLgTCKOg3aglL1FHW6d8ceGuf';
+var TIPO_LABELS={
+  'DISPENSADOR_FRIO_CALOR':'Dispensador Frío/Calor',
+  'PURIFICADOR_RED':'Purificador Red',
+  'ENVASE_PC_20':'Envase PC 20L'
+};
+var TIPO_KEYS=['DISPENSADOR_FRIO_CALOR','PURIFICADOR_RED','ENVASE_PC_20'];
+
+function cargarComodatos(){
+  loader('Cargando stock de comodatos...');
+  var results=[];
+  var BATCH=1000;
+  var offset=0;
+  function fetchLote(){
+    var url=SB_URL+'/rest/v1/v_stock_comodatos?select=num_contrato,rut_cliente,razon_social,titulo_contrato,fecha_inicio_contrato,tipo_equipo,stock_actual,total_movimientos,folios_guia,ultima_movimiento,estado_contrato&limit='+BATCH+'&offset='+offset;
+    return fetch(url,{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Accept':'application/json'}})
+    .then(function(r){if(!r.ok)throw new Error('v_stock_comodatos HTTP '+r.status);return r.json();})
+    .then(function(lote){
+      if(!lote||!lote.length)return results;
+      results=results.concat(lote);
+      if(lote.length<BATCH)return results;
+      offset+=BATCH;
+      return fetchLote();
+    });
+  }
+  fetchLote()
+  .then(function(data){
+    loaderOff();
+    // Agrupar por num_contrato
+    var porContrato={};
+    (data||[]).forEach(function(r){
+      var k=r.num_contrato;
+      if(!porContrato[k]){
+        porContrato[k]={
+          num_contrato:   k,
+          rut_cliente:    r.rut_cliente,
+          razon_social:   r.razon_social,
+          titulo_contrato:r.titulo_contrato||'—',
+          fecha_inicio:   r.fecha_inicio_contrato,
+          estado_contrato:r.estado_contrato,
+          ultima_movimiento:r.ultima_movimiento,
+          tipos:{}
+        };
+      }
+      porContrato[k].tipos[r.tipo_equipo]={
+        stock:r.stock_actual,
+        movimientos:r.total_movimientos,
+        folios:r.folios_guia,
+        ultima:r.ultima_movimiento
+      };
+      if(r.ultima_movimiento>porContrato[k].ultima_movimiento)
+        porContrato[k].ultima_movimiento=r.ultima_movimiento;
+    });
+    comodatosD=Object.values(porContrato).sort(function(a,b){
+      if(a.estado_contrato!==b.estado_contrato)
+        return a.estado_contrato==='activo'?-1:1;
+      return (a.razon_social||'').localeCompare(b.razon_social||'');
+    });
+
+    // Stats totales
+    var stats={activo:{cli:0,disp:0,puri:0,env:0},desactivado:{cli:0,disp:0,puri:0,env:0}};
+    comodatosD.forEach(function(c){
+      var est=c.estado_contrato==='activo'?'activo':'desactivado';
+      stats[est].cli++;
+      stats[est].disp+=((c.tipos['DISPENSADOR_FRIO_CALOR']||{}).stock||0);
+      stats[est].puri+=((c.tipos['PURIFICADOR_RED']||{}).stock||0);
+      stats[est].env+=((c.tipos['ENVASE_PC_20']||{}).stock||0);
+    });
+    // Barra superior — totales globales por tipo
+    tx('cmd-activo-cli',stats['activo'].cli+' contratos activos');
+    tx('cmd-activo-eq',stats['desactivado'].cli+' contratos desactivados');
+    tx('cmd-t-disp',(stats['activo'].disp+stats['desactivado'].disp).toLocaleString('es-CL'));
+    tx('cmd-t-puri',(stats['activo'].puri+stats['desactivado'].puri).toLocaleString('es-CL'));
+    tx('cmd-t-env',(stats['activo'].env+stats['desactivado'].env).toLocaleString('es-CL'));
+
+    filtrarComodatos();
+  })
+  .catch(function(err){
+    loaderOff();
+    console.error('Error comodatos:',err);
+    alert('Error cargando comodatos: '+err.message);
+  });
+}
+
+function filtrarComodatos(){
+  var q=((ge('q-comodatos')||{}).value||'').toLowerCase();
+  var tipo=(ge('filt-tipo-comodato')||{}).value||'';
+  var estado=(ge('filt-estado-comodato')||{}).value||'';
+
+  comodatosF=comodatosD.filter(function(r){
+    if(estado&&r.estado_contrato!==estado)return false;
+    if(tipo&&!r.tipos[tipo])return false;
+    if(q&&!(r.razon_social||'').toLowerCase().includes(q)&&
+          !(r.rut_cliente||'').toLowerCase().includes(q)&&
+          !(r.num_contrato||'').toString().includes(q))return false;
+    return true;
+  });
+  comodatosP=1;
+
+  // Totales por tipo del filtro actual
+  var tDisp=0,tPuri=0,tEnv=0;
+  comodatosF.forEach(function(c){
+    tDisp+=((c.tipos['DISPENSADOR_FRIO_CALOR']||{}).stock||0);
+    tPuri+=((c.tipos['PURIFICADOR_RED']||{}).stock||0);
+    tEnv+=((c.tipos['ENVASE_PC_20']||{}).stock||0);
+  });
+  // Actualizar tarjetas de tipo con filtro actual
+  var sfx=' (filtro)';
+  ge('cmd-t-disp').textContent=tDisp.toLocaleString('es-CL');
+  ge('cmd-t-puri').textContent=tPuri.toLocaleString('es-CL');
+  ge('cmd-t-env').textContent=tEnv.toLocaleString('es-CL');
+
+  renderComodatos();
+}
+
+function renderComodatos(){
+  var tb=ge('tbody-comodatos');
+  var ini=(comodatosP-1)*PP;
+  var data=comodatosF.slice(ini,ini+PP);
+  if(!data.length){
+    tb.innerHTML='<tr><td colspan="8"><div class="empty"><div class="empty-title">Sin resultados</div></div></td></tr>';
+    pagInfo('pi-comodatos',0,1,null,null);return;
+  }
+  var ESTADO_BADGE={
+    'activo':'<span class="badge b-green">Activo</span>',
+    'desactivado':'<span class="badge b-yellow">Desactivado</span>'
+  };
+  var rows='';
+  data.forEach(function(r){
+    var rk='c'+String(r.num_contrato).replace(/[^a-zA-Z0-9]/g,'_');
+    var isOpen=comodatosExpanded[rk];
+    var disp=((r.tipos['DISPENSADOR_FRIO_CALOR']||{}).stock||0);
+    var puri=((r.tipos['PURIFICADOR_RED']||{}).stock||0);
+    var env=((r.tipos['ENVASE_PC_20']||{}).stock||0);
+    var ultima=r.ultima_movimiento?String(r.ultima_movimiento).substring(0,10):'—';
+    rows+='<tr>'+
+      '<td><button class="cmd-expand-btn'+(isOpen?' open':'')+'" '+
+        'onclick="toggleDetalleComodato(\''+rk+'\',\''+e(String(r.num_contrato))+'\',\''+e(r.rut_cliente)+'\')">'+(isOpen?'−':'+')+'</button></td>'+
+      '<td><div style="font-weight:600;font-size:12px">N°'+e(String(r.num_contrato))+'</div>'+
+          '<div style="font-size:10px;color:var(--text3)">'+e(r.titulo_contrato)+'</div></td>'+
+      '<td><div style="font-weight:500">'+e(r.razon_social||'—')+'</div>'+
+          '<div class="mono" style="font-size:10px;color:var(--text3)">'+e(r.rut_cliente)+'</div></td>'+
+      '<td style="text-align:center">'+(disp?'<strong style="color:var(--accent)">'+disp+'</strong>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td style="text-align:center">'+(puri?'<strong style="color:var(--green)">'+puri+'</strong>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td style="text-align:center">'+(env?'<strong style="color:var(--yellow)">'+env+'</strong>':'<span style="color:var(--text3)">—</span>')+'</td>'+
+      '<td style="text-align:center;font-size:11px">'+ultima+'</td>'+
+      '<td style="text-align:center">'+(ESTADO_BADGE[r.estado_contrato]||r.estado_contrato)+
+        ' <button class="act" style="margin-left:4px" onclick="imprimirFichaContrato(\''+rk+'\',\''+e(String(r.num_contrato))+'\',\''+e(r.rut_cliente)+'\')">⎙</button></td>'+
+    '</tr>';
+    if(isOpen){
+      rows+='<tr class="cmd-detalle-row"><td colspan="8">'+
+        '<div class="cmd-detalle-inner" id="det-'+rk+'">'+
+          (comodatosDetalle[rk]||'<div style="text-align:center;padding:20px;color:var(--text3)">Cargando detalle...</div>')+
+        '</div>'+
+      '</td></tr>';
+    }
+  });
+  tb.innerHTML=rows;
+  pagInfo('pi-comodatos',comodatosF.length,comodatosP,null,null);
+}
+
+function toggleDetalleComodato(rk,numContrato,rut){
+  comodatosExpanded[rk]=!comodatosExpanded[rk];
+  renderComodatos();
+  if(comodatosExpanded[rk]&&!comodatosDetalle[rk]){
+    cargarDetalleComodato(rk,numContrato,rut);
+  }
+}
+
+var PATRONES_SUMA=[
+  'DISPENSADOR FRIO CALOR PEDESTAL  EN COMODATO',
+  'DISPENSADOR FRIO CALOR SOBREMESA EN COMODATO',
+  'DISPENSADOR PEDESTAL FRIO CALOR',
+  'INSTALACION DE PURIFICADOR',
+  'DISPENSADOR FRIO CALOR _PURIFICADOR',
+  'ENVASE POLICARBONATO X 20 LTRS',
+  'PRESTAMO ENVASE POLICARBONATO X 20 LTRS'
+];
+var PATRONES_RESTA=[
+  'RETIRO DISPENSADOR FRIO CALOR',
+  'RETIRO DISPENSADOR PURIFICADOR',
+  'RETIRO ENVASE POLICARBONATO X 20 LTRS'
+];
+
+function clasificarGuia(g){
+  var desc=(g.descripcion||'').toUpperCase();
+  var esRetiro=PATRONES_RESTA.some(function(p){return desc.includes(p.toUpperCase());});
+  var esComodato=PATRONES_SUMA.concat(PATRONES_RESTA).some(function(p){return desc.includes(p.toUpperCase());});
+  if(!esComodato)return null;
+  var tipo=null;
+  if(desc.includes('PURIFICADOR'))tipo='PURIFICADOR_RED';
+  else if(desc.includes('DISPENSADOR'))tipo='DISPENSADOR_FRIO_CALOR';
+  else if(desc.includes('ENVASE'))tipo='ENVASE_PC_20';
+  return Object.assign({},g,{operacion:esRetiro?'retiro':'entrega',tipo_equipo:tipo});
+}
+
+function cargarDetalleComodato(rk,numContrato,rut){
+  var encNum=encodeURIComponent(numContrato);
+  var encRut=encodeURIComponent(rut);
+
+  Promise.all([
+    // Guías del contrato específico
+    sbFetchAll('guias_despacho',
+      'num_contrato=eq.'+encNum+
+      '&estado_guia=neq.ANULADA'+
+      '&select=folio_guia,fecha,descripcion,cantidad,estado_guia,direccion,nv_referencia,num_contrato'+
+      '&order=fecha.asc'),
+    // Guías del mismo RUT sin num_contrato
+    sbFetchAll('guias_despacho',
+      'rut_cliente=eq.'+encRut+
+      '&num_contrato=is.null'+
+      '&estado_guia=neq.ANULADA'+
+      '&select=folio_guia,fecha,descripcion,cantidad,estado_guia,direccion,nv_referencia,num_contrato'+
+      '&order=fecha.asc')
+  ]).then(function(res){
+    var guiasCto=res[0]||[];
+    var guiasSinCto=res[1]||[];
+
+    // Clasificar guías del contrato
+    var guiasComodatoCto=guiasCto.map(clasificarGuia).filter(Boolean);
+    // Clasificar guías sin contrato del mismo RUT
+    var guiasComodatoSinCto=guiasSinCto.map(function(g){
+      var c=clasificarGuia(g);
+      if(!c)return null;
+      return Object.assign({},c,{sin_contrato:true});
+    }).filter(Boolean);
+
+    var todasGuias=guiasComodatoCto.concat(guiasComodatoSinCto)
+      .sort(function(a,b){return new Date(a.fecha)-new Date(b.fecha);});
+
+    // Totales solo de las guías del contrato
+    var totales={
+      DISPENSADOR_FRIO_CALOR:{entrega:0,retiro:0},
+      PURIFICADOR_RED:{entrega:0,retiro:0},
+      ENVASE_PC_20:{entrega:0,retiro:0}
+    };
+    guiasComodatoCto.forEach(function(g){
+      if(!g.tipo_equipo||!totales[g.tipo_equipo])return;
+      totales[g.tipo_equipo][g.operacion]+=(g.cantidad||0);
+    });
+
+    var cto=comodatosD.find(function(c){return String(c.num_contrato)===String(numContrato);});
+    var html='';
+
+    // Info contrato
+    html+='<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px">';
+    html+='<div style="background:white;border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;flex:1">'+
+      '<div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Contrato</div>'+
+      '<div style="font-weight:700;font-size:14px;color:var(--accent)">N° '+e(String(numContrato))+'</div>'+
+      '<div style="color:var(--text2);margin-top:2px">'+e(cto?cto.titulo_contrato:'')+'</div>'+
+      (cto&&cto.fecha_inicio?'<div style="font-size:10px;color:var(--text3);margin-top:2px">Inicio: '+e(String(cto.fecha_inicio).substring(0,10))+'</div>':'')+
+    '</div>';
+    html+='<div style="background:white;border:1.5px solid var(--border);border-radius:8px;padding:10px 14px;font-size:12px;flex:1">'+
+      '<div style="font-size:9px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Cliente</div>'+
+      '<div style="font-weight:600">'+e(cto?cto.razon_social:'')+'</div>'+
+      '<div class="mono" style="font-size:11px;color:var(--text3)">'+e(rut)+'</div>'+
+    '</div>';
+    // Observación si existe
+    if(cto&&cto.observacion_contrato){
+      html+='<div style="background:var(--yellow-bg);border:1.5px solid var(--yellow-bd);border-radius:8px;padding:10px 14px;font-size:12px;flex:1">'+
+        '<div style="font-size:9px;font-weight:700;color:var(--yellow);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px">Observación</div>'+
+        '<div style="color:var(--text2)">'+e(cto.observacion_contrato)+'</div>'+
+      '</div>';
+    }
+    html+='</div>';
+
+    // Resumen por tipo
+    html+='<div class="cmd-detalle-title">Resumen de equipos</div>';
+    html+='<div class="cmd-resumen-tipos">';
+    TIPO_KEYS.forEach(function(tipo){
+      var t=totales[tipo];
+      var neto=t.entrega-t.retiro;
+      if(t.entrega===0&&t.retiro===0)return;
+      html+='<div class="cmd-tipo-card">'+
+        '<div class="cmd-tipo-label">'+TIPO_LABELS[tipo]+'</div>'+
+        '<div class="cmd-tipo-val">'+neto+'</div>'+
+        '<div class="cmd-tipo-sub">'+
+          '<span class="op-entrega">▲ '+t.entrega+'</span> entregas · '+
+          '<span class="op-retiro">▼ '+t.retiro+'</span> retiros'+
+        '</div>'+
+      '</div>';
+    });
+    html+='</div>';
+
+    // Tabla de movimientos
+    if(todasGuias.length){
+      html+='<div class="cmd-detalle-title" style="margin-top:4px">'+
+        'Movimientos ('+guiasComodatoCto.length+' del contrato'+
+        (guiasComodatoSinCto.length?' · '+guiasComodatoSinCto.length+' sin contrato asignado':'')+
+        ')</div>';
+      html+='<table class="cmd-guias-table"><thead><tr>'+
+        '<th>N° Guía</th><th>Fecha</th><th>Dirección entrega</th>'+
+        '<th>Producto</th><th style="text-align:center">Cant.</th>'+
+        '<th style="text-align:center">Operación</th>'+
+        '<th style="text-align:center">Contrato</th>'+
+      '</tr></thead><tbody>';
+      todasGuias.forEach(function(g){
+        var opHtml=g.operacion==='entrega'
+          ?'<span class="op-entrega">▲ Entrega</span>'
+          :'<span class="op-retiro">▼ Retiro</span>';
+        var ctoTag=g.sin_contrato
+          ?'<span class="badge b-yellow" title="Sin N° contrato asignado">Sin cto.</span>'
+          :'<span style="font-size:10px;color:var(--text3)">N°'+e(String(g.num_contrato||''))+'</span>';
+        var rowStyle=g.sin_contrato?'background:var(--yellow-bg);':'';
+        html+='<tr style="'+rowStyle+'">'+
+          '<td class="mono" style="white-space:nowrap">'+e(String(g.folio_guia||''))+'</td>'+
+          '<td style="color:var(--text3);white-space:nowrap">'+e(g.fecha?String(g.fecha).substring(0,10):'')+'</td>'+
+          '<td style="font-size:11px;color:var(--text2)">'+e(g.direccion||'—')+'</td>'+
+          '<td style="font-size:11px">'+e(g.descripcion||'—')+'</td>'+
+          '<td style="text-align:center;font-weight:700">'+e(String(g.cantidad||0))+'</td>'+
+          '<td style="text-align:center">'+opHtml+'</td>'+
+          '<td style="text-align:center">'+ctoTag+'</td>'+
+        '</tr>';
+      });
+      html+='</tbody></table>';
+    }else{
+      html+='<div style="font-size:12px;color:var(--text3);padding:8px">Sin movimientos de comodato registrados</div>';
+    }
+
+    comodatosDetalle[rk]=html;
+    var det=ge('det-'+rk);
+    if(det)det.innerHTML=html;
+  }).catch(function(err){
+    var det=ge('det-'+rk);
+    if(det)det.innerHTML='<div style="color:var(--red);font-size:12px">Error: '+e(err.message)+'</div>';
+  });
+}
+
+function pComodatos(d){
+  comodatosP=Math.max(1,comodatosP+d);
+  renderComodatos();
+}
+
+function imprimirFichaContrato(rk,numContrato,rut){
+  // Asegurar que el detalle esté cargado primero
+  if(!comodatosDetalle[rk]){
+    // Cargar detalle y luego imprimir
+    cargarDetalleComodato(rk,numContrato,rut);
+    setTimeout(function(){imprimirFichaContrato(rk,numContrato,rut);},1500);
+    return;
+  }
+  var cto=comodatosD.find(function(c){return String(c.num_contrato)===String(numContrato);});
+  if(!cto)return;
+
+  var disp=((cto.tipos['DISPENSADOR_FRIO_CALOR']||{}).stock||0);
+  var puri=((cto.tipos['PURIFICADOR_RED']||{}).stock||0);
+  var env=((cto.tipos['ENVASE_PC_20']||{}).stock||0);
+  var hoy=new Date().toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit',year:'numeric'});
+
+  // Extraer tabla de movimientos del detalle
+  var detalleHtml=comodatosDetalle[rk]||'';
+
+  var html='<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">'+
+    '<title>Ficha Comodato N°'+numContrato+'</title>'+
+    '<style>'+
+      'body{font-family:Arial,sans-serif;font-size:12px;color:#111;margin:0;padding:24px;}'+
+      '.header{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #006fb3;padding-bottom:12px;margin-bottom:20px;}'+
+      '.logo{width:100px;}'+
+      '.empresa{text-align:right;font-size:11px;color:#444;}'+
+      '.empresa strong{font-size:14px;color:#006fb3;display:block;margin-bottom:2px;}'+
+      '.titulo{font-size:16px;font-weight:700;color:#006fb3;margin-bottom:16px;}'+
+      '.info-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px;}'+
+      '.info-box{background:#f0f7ff;border:1px solid #c2d8ee;border-radius:6px;padding:10px 12px;}'+
+      '.info-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#6a94b6;margin-bottom:3px;}'+
+      '.info-val{font-size:13px;font-weight:600;color:#091e35;}'+
+      '.resumen{display:flex;gap:10px;margin-bottom:20px;}'+
+      '.res-card{flex:1;border-radius:6px;padding:10px 14px;text-align:center;}'+
+      '.res-disp{background:#e0f0ff;border:1px solid #93c5e8;}'+
+      '.res-puri{background:#edfaf4;border:1px solid #86efac;}'+
+      '.res-env{background:#fef9ec;border:1px solid #fcd34d;}'+
+      '.res-num{font-size:28px;font-weight:800;}'+
+      '.res-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-top:4px;}'+
+      '.res-disp .res-num{color:#006fb3;}.res-puri .res-num{color:#046f47;}.res-env .res-num{color:#8a5200;}'+
+      '.res-disp .res-label{color:#006fb3;}.res-puri .res-label{color:#046f47;}.res-env .res-label{color:#8a5200;}'+
+      'table{width:100%;border-collapse:collapse;font-size:11px;}'+
+      'th{background:#006fb3;color:white;padding:7px 8px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.06em;}'+
+      'td{padding:6px 8px;border-bottom:1px solid #e2edf8;}'+
+      'tr:nth-child(even) td{background:#f8fbfe;}'+
+      '.entrega{color:#046f47;font-weight:700;}.retiro{color:#9b1919;font-weight:700;}'+
+      '.footer{margin-top:24px;padding-top:12px;border-top:1px solid #c2d8ee;font-size:10px;color:#6a94b6;text-align:center;}'+
+      '@media print{body{padding:16px;}button{display:none!important;}}'+
+    '</style></head><body>'+
+    '<div class="header">'+
+      '<img class="logo" src="'+LOGO_URL+'" alt="Agua San Cristóbal">'+
+      '<div class="empresa"><strong>Agua San Cristóbal</strong>Juan y Sergio Vásquez S.A. · RUT 99.536.200-7<br>Fecha emisión: '+hoy+'</div>'+
+    '</div>'+
+    '<div class="titulo">Ficha de Comodato · Contrato N° '+numContrato+'</div>'+
+    '<div class="info-grid">'+
+      '<div class="info-box"><div class="info-label">Cliente</div><div class="info-val">'+e(cto.razon_social)+'</div></div>'+
+      '<div class="info-box"><div class="info-label">RUT</div><div class="info-val">'+e(rut)+'</div></div>'+
+      '<div class="info-box"><div class="info-label">Plan</div><div class="info-val">'+e(cto.titulo_contrato)+'</div></div>'+
+      '<div class="info-box"><div class="info-label">Estado</div><div class="info-val">'+(cto.estado_contrato==='activo'?'✅ Activo':'⚠️ Desactivado')+'</div></div>'+
+      (cto.fecha_inicio?'<div class="info-box"><div class="info-label">Fecha inicio</div><div class="info-val">'+e(String(cto.fecha_inicio).substring(0,10))+'</div></div>':'')+
+      '<div class="info-box"><div class="info-label">Último movimiento</div><div class="info-val">'+e(cto.ultima_movimiento?String(cto.ultima_movimiento).substring(0,10):'—')+'</div></div>'+
+    '</div>'+
+    '<div class="resumen">'+
+      '<div class="res-card res-disp"><div class="res-num">'+disp+'</div><div class="res-label">Dispensadores Frío/Calor</div></div>'+
+      '<div class="res-card res-puri"><div class="res-num">'+puri+'</div><div class="res-label">Purificadores Red</div></div>'+
+      '<div class="res-card res-env"><div class="res-num">'+env+'</div><div class="res-label">Envases PC 20L</div></div>'+
+    '</div>';
+
+  // Tabla de movimientos
+  if(comodatosDetalle[rk]){
+    // Extraer solo la tabla de movimientos del HTML del detalle
+    var match=comodatosDetalle[rk].match(/<table class="cmd-guias-table"[\s\S]*?<\/table>/);
+    if(match){
+      html+='<div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#6a94b6;margin-bottom:8px">Historial de movimientos</div>';
+      // Reemplazar clases por estilos inline para el PDF
+      var tabla=match[0]
+        .replace(/class="op-entrega"/g,'class="entrega"')
+        .replace(/class="op-retiro"/g,'class="retiro"')
+        .replace(/class="cmd-guias-table"/g,'');
+      html+=tabla;
+    }
+  }
+
+  html+='<div class="footer">Documento generado por sistema CRM · Agua San Cristóbal · '+hoy+'</div>'+
+    '<br><button onclick="window.print()" style="background:#006fb3;color:white;border:none;padding:8px 20px;border-radius:6px;font-size:12px;cursor:pointer;font-weight:700">🖨️ Imprimir / Guardar PDF</button>'+
+    '</body></html>';
+
+  var win=window.open('','_blank','width=900,height=700');
+  win.document.write(html);
+  win.document.close();
+}
+
+function imprimirComodatos(){
+  window.print();
+}
+// ═══════════════════════════════════════════════════════════════
+// INFORMES — CONSUMO CLIENTES
+// ═══════════════════════════════════════════════════════════════
+var consumoRutSeleccionado=null;
+var _cliSugerenciasTimer=null;
+
+function buscarClienteConsumo(q){
+  clearTimeout(_cliSugerenciasTimer);
+  var sug=ge('consumo-sugerencias');
+  if(!q||q.length<2){sug.style.display='none';return;}
+  _cliSugerenciasTimer=setTimeout(function(){
+    var ql=q.toLowerCase();
+    var todos=ST.cliCC.concat(ST.cliSC);
+    var matches=todos.filter(function(c){
+      return c.razon.toLowerCase().includes(ql)||(c.rut||'').toLowerCase().includes(ql);
+    }).slice(0,8);
+    if(!matches.length){sug.style.display='none';return;}
+    sug.innerHTML=matches.map(function(c){
+      return'<div style="padding:8px 12px;cursor:pointer;border-bottom:1px solid var(--border);font-size:12px"'+
+        ' onmouseover="this.style.background=\'var(--accent-bg)\'"'+
+        ' onmouseout="this.style.background=\'\'"'+
+        ' onclick="seleccionarClienteConsumo(\''+e(c.rut)+'\',\''+e(c.razon)+'\')">'+
+        '<div style="font-weight:600">'+e(c.razon)+'</div>'+
+        '<div style="color:var(--text3);font-size:10px">'+e(c.rut)+'</div>'+
+      '</div>';
+    }).join('');
+    sug.style.display='block';
+  },300);
+}
+
+function seleccionarClienteConsumo(rut,razon){
+  consumoRutSeleccionado=rut;
+  ge('consumo-busqueda').value=razon+' ('+rut+')';
+  ge('consumo-sugerencias').style.display='none';
+}
+
+function cargarConsumo(){
+  if(!consumoRutSeleccionado){alert('Selecciona un cliente de la lista');return;}
+  var desde=ge('consumo-desde').value;
+  var hasta=ge('consumo-hasta').value;
+  if(!desde||!hasta){alert('Selecciona el rango de fechas');return;}
+  loader('Cargando consumo...');
+  var enc=encodeURIComponent(consumoRutSeleccionado);
+  var params='rut_cliente=eq.'+enc+
+    '&fecha=gte.'+desde+
+    '&fecha=lte.'+hasta+
+    '&estado_guia=neq.ANULADA'+
+    '&order=fecha.asc'+
+    '&select=folio_guia,fecha,descripcion,cantidad,total_guia,estado_guia,nv_referencia';
+  sbFetchAll('guias_despacho',params)
+  .then(function(data){
+    loaderOff();
+    renderConsumo(data,desde,hasta);
+  })
+  .catch(function(err){
+    loaderOff();
+    alert('Error: '+err.message);
+  });
+}
+
+function renderConsumo(data,desde,hasta){
+  var resultado=ge('consumo-resultado');
+  resultado.style.display='block';
+  var nombre=ge('consumo-busqueda').value.split('(')[0].trim();
+  tx('consumo-titulo',nombre+' · '+desde+' al '+hasta);
+
+  if(!data||!data.length){
+    ge('tbody-consumo').innerHTML='<tr><td colspan="7"><div class="empty"><div class="empty-title">Sin guías en el período seleccionado</div></div></td></tr>';
+    tx('con-total-guias','0');tx('con-total-unidades','0');
+    ge('con-total-monto').textContent='$0';tx('con-total-prods','0');
+    ge('consumo-resumen-prods').innerHTML='';
+    return;
+  }
+
+  var totalUnidades=0,totalMonto=0;
+  var porProducto={};
+  var foliosUnicos=new Set();
+  var foliosContados={};
+
+  data.forEach(function(g){
+    var cant=parseFloat(g.cantidad||0);
+    totalUnidades+=cant;
+    foliosUnicos.add(g.folio_guia);
+    if(!foliosContados[g.folio_guia]){
+      foliosContados[g.folio_guia]=true;
+      totalMonto+=parseFloat(g.total_guia||0);
+    }
+    var prod=g.descripcion||'Sin descripción';
+    if(!porProducto[prod])porProducto[prod]={cantidad:0,guias:0};
+    porProducto[prod].cantidad+=cant;
+    porProducto[prod].guias++;
+  });
+
+  tx('con-total-guias',foliosUnicos.size);
+  tx('con-total-unidades',totalUnidades);
+  ge('con-total-monto').textContent='$'+Math.round(totalMonto).toLocaleString('es-CL');
+  tx('con-total-prods',Object.keys(porProducto).length);
+
+  var resHtml=Object.keys(porProducto).sort(function(a,b){
+    return porProducto[b].cantidad-porProducto[a].cantidad;
+  }).map(function(prod){
+    var p=porProducto[prod];
+    return'<div style="display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:12px">'+
+      '<span style="font-weight:500;flex:1">'+e(prod)+'</span>'+
+      '<span class="badge b-blue" style="margin-left:8px">'+p.guias+' guías</span>'+
+      '<span style="font-family:JetBrains Mono,monospace;font-weight:700;color:var(--accent);min-width:60px;text-align:right">'+p.cantidad+' u.</span>'+
+    '</div>';
+  }).join('');
+  ge('consumo-resumen-prods').innerHTML=resHtml||'<span style="color:var(--text3);font-size:12px">Sin datos</span>';
+
+  ge('tbody-consumo').innerHTML=data.map(function(g){
+    var est=g.estado_guia||'—';
+    var estBadge=est==='FACTURADA'?'<span class="badge b-green">'+e(est)+'</span>':
+                 est==='GENERADA' ?'<span class="badge b-blue">'+e(est)+'</span>':
+                                   '<span class="badge b-gray">'+e(est)+'</span>';
+    return'<tr>'+
+      '<td class="mono" style="font-size:12px;font-weight:600">'+e(String(g.folio_guia||''))+'</td>'+
+      '<td style="text-align:center;font-size:11px">'+e(g.fecha?String(g.fecha).substring(0,10):'')+'</td>'+
+      '<td style="font-size:12px">'+e(g.descripcion||'—')+'</td>'+
+      '<td style="text-align:center;font-weight:700">'+e(String(g.cantidad||0))+'</td>'+
+      '<td style="text-align:right" class="mono">$'+f(g.total_guia)+'</td>'+
+      '<td style="text-align:center">'+estBadge+'</td>'+
+      '<td class="mono" style="font-size:11px;color:var(--text3)">'+e(g.nv_referencia||'—')+'</td>'+
+    '</tr>';
+  }).join('');
+}
+
+function imprimirConsumo(){
+  window.print();
+}
+// ═══════════════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════════════
+function fi(l,v){return'<div class="fi"><div class="fi-l">'+e(l)+'</div><div class="fi-v">'+e(String(v===null||v===undefined?'—':v))+'</div></div>';}
+function loader(t){tx('loader-txt',t||'Procesando...');ge('loader').style.display='flex';}
+function loaderOff(){ge('loader').style.display='none';}
+function ge(id){return document.getElementById(id);}
+function tx(id,v){var el=ge(id);if(el)el.textContent=v;}
+function e(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function f(n){return parseInt(n||0).toLocaleString('es-CL');}
+function bd(id,n){var el=ge(id);if(el){el.textContent=n;el.style.display=n>0?'':'none';}}
+function pagInfo(id,total,pag,prevId,nextId){
+  var p=Math.ceil(total/PP)||1;tx(id,total+' · pág '+pag+'/'+p);
+  if(prevId){var pe=ge(prevId);if(pe)pe.disabled=pag<=1;}
+  if(nextId){var ne=ge(nextId);if(ne)ne.disabled=pag>=p;}
+}
+
+</script>
+</body>
+</html>
